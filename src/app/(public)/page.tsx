@@ -16,7 +16,7 @@ import {Cog} from "lucide-react"
 
 
 type ShopItemView = ShopItemDto & {
-    effectiveCost?: number // returned by /api/shop
+    effectiveCost?: number
 }
 
 type ShopConfig = {
