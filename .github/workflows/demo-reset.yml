@@ -9,7 +9,18 @@ jobs:
   reset:
     runs-on: ubuntu-latest
     steps:
+      - name: Skip if the demo host is not configured yet
+        id: check
+        run: |
+          if [ -z "${{ secrets.DEMO_RESET_URL }}" ] || [ -z "${{ secrets.CRON_SECRET }}" ]; then
+            echo "DEMO_RESET_URL / CRON_SECRET not set yet - skipping until the demo is deployed."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Call the reset endpoint
+        if: steps.check.outputs.configured == 'true'
         run: |
           status=$(curl -sS -o /tmp/body -w '%{http_code}' -X POST \
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
