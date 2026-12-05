@@ -3,7 +3,7 @@ import React from "react";
 
 export async function generateMetadata(): Promise<Metadata> {
     return {
-        title: 'Cennik',
+        title: {default: 'Cennik', template: '%s · Bachelor Companion'},
         description: 'Cennik oraz jak grać',
         openGraph: { title: 'Cennik', type: 'website' },
         robots: { index: true, follow: true },

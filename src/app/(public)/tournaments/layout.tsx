@@ -3,7 +3,7 @@ import React from "react";
 
 export async function generateMetadata(): Promise<Metadata> {
     return {
-        title: 'Turnieje',
+        title: {default: 'Turnieje', template: '%s · Bachelor Companion'},
         description: 'Lista turniejów',
         openGraph: { title: 'Turnieje', type: 'website' },
         robots: { index: true, follow: true },

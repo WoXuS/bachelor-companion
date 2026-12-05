@@ -14,7 +14,7 @@ const inter = Inter({
 })
 
 export const metadata: Metadata = {
-    title: 'Bachelor Companion',
+    title: {default: 'Bachelor Companion', template: '%s · Bachelor Companion'},
     description: 'Aplikacja na kawalerski',
 }
 
