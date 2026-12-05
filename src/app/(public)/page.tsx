@@ -149,7 +149,7 @@ export default function HomePage() {
                                             {item.category}
                                     </span>{" "}
                                         {isAdmin && <span
-                                            className="rounded-full border px-1.5 py-0.5 text-[10px] font-medium uppercase text-amber-300 border-amber-500/40 bg-amber-500/10">
+                                            className="rounded-full border border-dashed border-admin bg-admin/10 px-1.5 py-0.5 text-[10px] font-medium uppercase text-admin">
                                             {item.pricingSource}
                                     </span>}
 
@@ -274,7 +274,7 @@ function PurchaseDialog({
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button size="sm" className="h-full rounded-none rounded-e-lg"><UserRoundPlus/></Button>
+                <Button size="sm" className="admin-control h-full rounded-none rounded-e-lg"><UserRoundPlus/></Button>
             </DialogTrigger>
             <DialogContent>
                 <DialogHeader>
@@ -358,7 +358,7 @@ function AddEditItemDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogTrigger asChild>
                 <Button size="sm" variant={shopItem ? 'secondary' : 'default'}
-                        className={shopItem ? 'h-full rounded-none' : 'w-full'}>
+                        className={`admin-control ${shopItem ? 'h-full rounded-none' : 'w-full'}`}>
                     {shopItem ? <Cog/> : '+'}
                 </Button>
             </DialogTrigger>
@@ -483,7 +483,7 @@ function AdminShopControls() {
     }
 
     return (
-        <div className="rounded-lg border border-slate-700/60 bg-slate-900/50 p-3 shadow-sm">
+        <div className="admin-border rounded-lg border bg-slate-900/50 p-3 shadow-sm">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div className="flex items-center gap-2">
                     <Button size="sm" variant={cfg?.discountsEnabled ? 'secondary' : 'default'} onClick={toggle}>

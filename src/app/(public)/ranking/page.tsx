@@ -120,7 +120,7 @@ function AddPointsDialog({
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button size="sm" variant="destructive">
+                <Button size="sm" variant="destructive" className="admin-control">
                     +
                 </Button>
             </DialogTrigger>

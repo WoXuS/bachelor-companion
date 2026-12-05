@@ -22,7 +22,7 @@ is the afterthought. The interface is in Polish; the code and this document are 
 - **Live notifications** - everyone gets a toast the moment someone finds an egg, pushed over WebSockets (Pusher Channels)
 - **Transactions** - full ledger with per-entry undo
 - **Admin panel** - participants, eggs, printable QR codes that can be hidden and discovered in real life
-- **Admin mode** - the same pages gain admin-only buttons, all in red, for scoring, editing and undo
+- **Admin mode** - the same pages gain admin-only controls for scoring, editing and undo, each marked with a dashed violet outline
 - **Mobile-first UI** - built for a dozen guests using it at once on their phones
 
 ## What is interesting in here
@@ -157,10 +157,10 @@ lands on something worth looking at rather than an empty shop: a 12-player tourn
 rounds played and a losers bracket generated, purchases, a transfer, a settled and a pending duel, a claimed easter egg, quiz
 answers, and a discount plus a per-item override so the pricing rules are visible. It is idempotent - running it twice leaves the same numbers.
 
-The banner and its **feature tour** are in English, since the interface itself is Polish. The banner
-introduces the fictional cast, and the tour is a side panel listing every feature with a one-line
-description and a link straight to it, ticking off the pages a visitor has already seen. It offers
-the admin login in place and explains that every red button is admin-only, and it carries a virtual
+The banner and its **feature tour** are in English, since the interface itself is Polish. The tour is
+a side panel that introduces the fictional cast and lists every feature with a one-line description
+and a link straight to it, ticking off the pages a visitor has already seen. It offers the admin login
+in place and explains that every control with a dashed violet outline is admin-only, and it carries a virtual
 easter egg of its own, so a visitor learns what to look for before hunting the rest. The countdown comes
 from `DemoMeta.lastResetAt`, which every reset writes: it counts to the next full hour, says "any
 minute now" once that hour's scheduled run is late, and falls back to a vague note if resets have

@@ -34,7 +34,7 @@ export default function LogoutButton() {
                 <Button
                     variant="link"
                     size="icon"
-                    className="text-destructive py-3 px-1 flex-1 flex justify-center"
+                    className="admin-control text-destructive py-3 px-1 flex-1 flex justify-center"
                 >
                     <LogOut size={24} />
                 </Button>

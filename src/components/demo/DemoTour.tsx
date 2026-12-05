@@ -183,7 +183,7 @@ export function DemoTour({open, onOpenChange}: {open: boolean; onOpenChange: (op
             await apiPost('/api/auth/demo-login')
             await qc.invalidateQueries({queryKey: queryKeys.me})
             router.refresh()
-            toast.success('You are the admin now. Look for the red buttons.')
+            toast.success('You are the admin now. Look for the dashed violet outlines.')
         } catch (e) {
             toast.error(errMsg(e))
         } finally {
@@ -220,23 +220,24 @@ export function DemoTour({open, onOpenChange}: {open: boolean; onOpenChange: (op
                     </div>
 
                     {isAdmin ? (
-                        <div className="flex gap-2 rounded-lg border border-primary/40 bg-primary/10 p-3 text-sm text-slate-200">
-                            <ShieldCheck size={18} className="mt-0.5 shrink-0 text-primary"/>
+                        <div className="flex gap-2 rounded-lg border border-dashed border-admin bg-admin/10 p-3 text-sm text-slate-200">
+                            <ShieldCheck size={18} className="mt-0.5 shrink-0 text-admin"/>
                             <p>
-                                You are the admin. Every page now has extra controls, and every{' '}
-                                <span className="font-semibold text-secondary">red</span> button is admin-only:
-                                scoring, editing, undoing, deleting. Break whatever you like, it all resets.
+                                You are the admin. Every page now has extra controls, each marked with a{' '}
+                                <span className="rounded border border-dashed border-admin px-1 font-semibold text-admin">dashed violet</span>{' '}
+                                outline: scoring, editing, undoing, deleting. Break whatever you like, it all resets.
                             </p>
                         </div>
                     ) : (
-                        <div className="space-y-3 rounded-lg border border-secondary/40 bg-secondary/10 p-3">
+                        <div className="space-y-3 rounded-lg border border-dashed border-admin bg-admin/10 p-3">
                             <p className="text-sm text-slate-200">
-                                Right now you see what the guests saw. As admin, every page gains extra controls, and
-                                every <span className="font-semibold text-secondary">red</span> button is admin-only:
-                                scoring, editing, undoing, deleting. No password needed, and it all resets.
+                                Right now you see what the guests saw. As admin, every page gains extra controls, each
+                                marked with a{' '}
+                                <span className="rounded border border-dashed border-admin px-1 font-semibold text-admin">dashed violet</span>{' '}
+                                outline: scoring, editing, undoing, deleting. No password needed, and it all resets.
                             </p>
-                            <Button variant="secondary" onClick={enterAsAdmin} disabled={entering}
-                                    className="w-full cursor-pointer font-semibold">
+                            <Button onClick={enterAsAdmin} disabled={entering}
+                                    className="w-full cursor-pointer bg-admin font-semibold text-white hover:bg-admin/85">
                                 {entering ? 'Entering…' : 'Enter as admin'}
                             </Button>
                         </div>
@@ -264,7 +265,7 @@ export function DemoTour({open, onOpenChange}: {open: boolean; onOpenChange: (op
                                         </span>
                                         <span className="text-sm font-semibold text-white">{stop.title}</span>
                                         {stop.admin && (
-                                            <span className="rounded-full border border-secondary/50 px-1.5 text-[10px] font-medium uppercase text-secondary">admin</span>
+                                            <span className="rounded-full border border-dashed border-admin px-1.5 text-[10px] font-medium uppercase text-admin">admin</span>
                                         )}
                                     </div>
                                     <div className="mt-1.5 ml-2.5 border-l-2 border-primary/60 pl-4 text-xs leading-relaxed text-slate-400">

@@ -184,7 +184,7 @@ export default function TransactionsClient({
                                     {!isRevert && (<Button
                                         variant={`${wouldBeNegative ? 'outline' : 'secondary'}`}
                                         size="sm"
-                                        className={`h-full rounded-none ${wouldBeNegative && 'opacity-40'}`}
+                                        className={`admin-control h-full rounded-none ${wouldBeNegative && 'opacity-40'}`}
                                         onClick={() =>
                                             wouldBeNegative
                                                 ? toast.error('Cofnięcie obniżyłoby saldo poniżej zera')
@@ -197,7 +197,7 @@ export default function TransactionsClient({
                                     <Button
                                         variant={`${wouldBeNegative ? 'outline' : 'destructive'}`}
                                         size="sm"
-                                        className={`h-full ${!isRevert ? 'rounded-none rounded-e-lg' : ''} ${wouldBeNegative && 'opacity-40'}`}
+                                        className={`admin-control h-full ${!isRevert ? 'rounded-none rounded-e-lg' : ''} ${wouldBeNegative && 'opacity-40'}`}
                                         onClick={() =>
                                             wouldBeNegative
                                                 ? toast.error('Usunięcie obniżyłoby saldo poniżej zera')
@@ -246,7 +246,7 @@ function NewTransferDialog({participants}: { participants: ParticipantDto[] }) {
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button className="flex-1" variant="secondary">+ Nowa transakcja</Button>
+                <Button className="admin-control flex-1" variant="secondary">+ Nowa transakcja</Button>
             </DialogTrigger>
             <DialogContent>
                 <DialogHeader><DialogTitle>Wymiana żetonów</DialogTitle></DialogHeader>

@@ -30,6 +30,7 @@
     --color-muted: var(--muted);
     --color-secondary-foreground: var(--secondary-foreground);
     --color-secondary: var(--secondary);
+    --color-admin: var(--admin);
     --color-primary-foreground: var(--primary-foreground);
     --color-primary: var(--primary);
     --color-popover-foreground: var(--popover-foreground);
@@ -44,6 +45,7 @@
 
 :root {
     --radius: 0.625rem;
+    --admin: oklch(0.65 0.2 293);
     --background: oklch(1 0 0);
     --foreground: oklch(0.129 0.042 264.695);
     --card: oklch(1 0 0);
@@ -78,6 +80,7 @@
 }
 
 .dark {
+    --admin: oklch(0.68 0.19 293);
     --background: oklch(0.129 0.042 264.695);
     --foreground: oklch(0.984 0.003 247.858);
     --card: oklch(0.208 0.042 265.755);
@@ -140,4 +143,14 @@
             background-position: 100% 50%;
         }
     }
+}
+
+@utility admin-control {
+    outline: 2px dashed var(--admin) !important;
+    outline-offset: -4px !important;
+}
+
+@utility admin-border {
+    border-style: dashed !important;
+    border-color: var(--admin) !important;
 }

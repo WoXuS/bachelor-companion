@@ -115,7 +115,7 @@ function AddPointsDialog({
     return (
         <Dialog>
             <DialogTrigger asChild>
-                <Button size="sm" variant="destructive">+</Button>
+                <Button size="sm" variant="destructive" className="admin-control">+</Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-md">
                 <DialogHeader>

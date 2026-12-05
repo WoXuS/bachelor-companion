@@ -144,7 +144,7 @@ export function VersusCard(props: Props) {
                         <p className="whitespace-nowrap">Pojedynek BEST OF</p>
                         <Select onValueChange={(v) => onChangeBestOfAction(Number(v) as BestOf)} value={String(bestOf)}
                                 disabled={disableBestOf}>
-                            <SelectTrigger className="w-[50px] gap-1 p-2"><SelectValue/></SelectTrigger>
+                            <SelectTrigger className="admin-border w-[50px] gap-1 p-2"><SelectValue/></SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="1">1</SelectItem>
                                 <SelectItem value="3">3</SelectItem>
@@ -163,7 +163,7 @@ export function VersusCard(props: Props) {
                         {canEdit && !decided
                             ? <Input type="number" min={0} value={scoreA} inputMode="numeric"
                                      onChange={(e) => onChangeA(Number(e.target.value))}
-                                     className="my-1 ml-2 h-[28px] w-[25px] px-0 py-1 text-center text-xs [&::-webkit-inner-spin-button]:appearance-none"/>
+                                     className="admin-border my-1 ml-2 h-[28px] w-[25px] px-0 py-1 text-center text-xs [&::-webkit-inner-spin-button]:appearance-none"/>
                             : <span
                                 className="flex w-[30px] justify-center rounded-s-lg bg-white/7 py-2 text-sm">{scoreA}</span>}
                         <span className="text-sm">{sideALabel}</span>
@@ -189,7 +189,7 @@ export function VersusCard(props: Props) {
                             )}
 
                             {winnerSide === 'A' && !isBye && onResetAction && canEdit && (
-                                <Button className="ml-auto" size="icon" variant="destructive"
+                                <Button className="admin-control ml-auto" size="icon" variant="destructive"
                                         onClick={() => onResetAction()}>
                                     <RefreshCw size="16"/>
                                 </Button>
@@ -207,7 +207,7 @@ export function VersusCard(props: Props) {
                             {canEdit && !decided
                                 ? <Input type="number" min={0} value={scoreB} inputMode="numeric"
                                          onChange={(e) => onChangeB(Number(e.target.value))}
-                                         className="my-1 ml-2 h-[28px] w-[25px] px-0 py-0 text-center text-xs [&::-webkit-inner-spin-button]:appearance-none"/>
+                                         className="admin-border my-1 ml-2 h-[28px] w-[25px] px-0 py-0 text-center text-xs [&::-webkit-inner-spin-button]:appearance-none"/>
                                 :
                                 <span
                                     className="flex w-[30px] justify-center rounded-s-lg bg-white/7 py-2">{scoreB}</span>}
@@ -234,7 +234,7 @@ export function VersusCard(props: Props) {
                                 )}
 
                                 {winnerSide === 'B' && onResetAction && canEdit && (
-                                    <Button className="ml-auto" size="icon" variant="destructive"
+                                    <Button className="admin-control ml-auto" size="icon" variant="destructive"
                                             onClick={() => onResetAction()}>
                                         <RefreshCw size="16"/>
                                     </Button>

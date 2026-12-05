@@ -199,7 +199,7 @@ export function MatchCard({
                             {!decided ? (
                                 <Select onValueChange={(v) => updateBoMut.mutate(Number(v) as 1 | 3 | 5)}
                                         value={String(match.bestOf)}>
-                                    <SelectTrigger className="h-[16px_!important] gap-1 p-1 py-0 text-xs"><SelectValue/></SelectTrigger>
+                                    <SelectTrigger className="admin-border h-[16px_!important] gap-1 p-1 py-0 text-xs"><SelectValue/></SelectTrigger>
                                     <SelectContent><SelectItem value='1'>1</SelectItem><SelectItem
                                         value='3'>3</SelectItem><SelectItem value='5'>5</SelectItem></SelectContent>
                                 </Select>
@@ -229,7 +229,7 @@ export function MatchCard({
                     {isSolo && !decided && canEdit && ((match.participantBId && match.participantAId) || (match.teamBId && match.teamAId)) ? (
                         <Input type="number" min={0} value={scoreA} inputMode="numeric"
                                onChange={(e) => onChangeA(Number(e.target.value))}
-                               className="my-1 sm:ml-1 h-[20px] w-[20px] px-0 py-0 text-center text-xs [&::-webkit-inner-spin-button]:appearance-none"/>
+                               className="admin-border my-1 sm:ml-1 h-[20px] w-[20px] px-0 py-0 text-center text-xs [&::-webkit-inner-spin-button]:appearance-none"/>
                     ) : (<span className="flex w-[30px] justify-center rounded-s-lg bg-white/7 py-1">{scoreA}</span>)}
 
                     <span
@@ -243,7 +243,7 @@ export function MatchCard({
                     )}
 
                     {winnerSide === 'A' && !match.isBye && canRevert && (
-                        <Button className="ml-2" size="icon" variant="destructive" onClick={() => resetMut.mutate()}>
+                        <Button className="admin-control ml-2" size="icon" variant="destructive" onClick={() => resetMut.mutate()}>
                             <RefreshCw size="16" className={`${resetMut.isPending ? 'animate-spin' : ''}`}/>
                         </Button>
                     )}
@@ -255,7 +255,7 @@ export function MatchCard({
                     {isSolo && !decided && canEdit && ((match.participantBId && match.participantAId) || (match.teamBId && match.teamAId)) ? (
                         <Input type="number" min={0} value={scoreB}
                                onChange={(e) => onChangeB(Number(e.target.value))}
-                               className="my-1 sm:ml-1 h-[20px] w-[20px] px-0 py-0 text-center text-xs [&::-webkit-inner-spin-button]:appearance-none"/>
+                               className="admin-border my-1 sm:ml-1 h-[20px] w-[20px] px-0 py-0 text-center text-xs [&::-webkit-inner-spin-button]:appearance-none"/>
                     ) : (<span className="flex w-[30px] justify-center rounded-s-lg bg-white/7 py-1">{scoreB}</span>)}
 
                     <span className={`truncate ${dpB > 0 && isFurthestB && nameB.length > 8 ? 'text-xs' : ''}`}>{nameB}</span>
@@ -268,7 +268,7 @@ export function MatchCard({
                     )}
 
                     {winnerSide === 'B' && canRevert && (
-                        <Button className="ml-2" size="icon" variant="destructive" onClick={() => resetMut.mutate()}>
+                        <Button className="admin-control ml-2" size="icon" variant="destructive" onClick={() => resetMut.mutate()}>
                             <RefreshCw size="16" className={`${resetMut.isPending ? 'animate-spin' : ''}`}/>
                         </Button>
                     )}

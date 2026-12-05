@@ -32,7 +32,7 @@ export function NewTournamentDialog({onCreate}: { onCreate: (payload: CreateTour
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild><Button variant="secondary">+ Nowy</Button></DialogTrigger>
+            <DialogTrigger asChild><Button variant="secondary" className="admin-control">+ Nowy</Button></DialogTrigger>
             <DialogContent className="max-h-[80vh] overflow-y-auto">
                 <DialogHeader><DialogTitle>Nowy turniej</DialogTitle></DialogHeader>
                 <div className="flex flex-col gap-3">
@@ -149,7 +149,7 @@ export function NewDuelDialog({onCreate}: {
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild><Button variant="secondary">+ Nowy 1v1</Button></DialogTrigger>
+            <DialogTrigger asChild><Button variant="secondary" className="admin-control">+ Nowy 1v1</Button></DialogTrigger>
             <DialogContent>
                 <DialogHeader><DialogTitle>Nowy pojedynek 1v1</DialogTitle></DialogHeader>
                 <div className="flex flex-col gap-3">

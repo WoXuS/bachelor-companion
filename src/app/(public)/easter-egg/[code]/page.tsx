@@ -113,6 +113,7 @@ export default function EasterEggByCodePage() {
                         <div className="flex items-center gap-2">
                             <Button
                                 variant="secondary"
+                                className="admin-control"
                                 onClick={() => reactivateMut.mutate()}
                                 disabled={reactivateMut.isPending}
                             >
@@ -135,7 +136,7 @@ export default function EasterEggByCodePage() {
 
             )}
             {isAdmin &&
-                <div className="rounded-lg border bg-white/5 p-4 text-xs text-gray-400">
+                <div className="admin-border rounded-lg border bg-white/5 p-4 text-xs text-gray-400">
                     {egg.label && <p><span className="text-gray-500">Etykieta:</span> <span
                         className="text-gray-300">{egg.label}</span></p>}
                     <p><span className="text-gray-500">ID:</span> <span className="font-mono">{egg.id}</span></p>

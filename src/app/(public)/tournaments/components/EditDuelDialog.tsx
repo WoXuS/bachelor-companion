@@ -122,7 +122,7 @@ export function EditDuelDialog({duelId}: { duelId: string }) {
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button variant="secondary" size="sm" className="h-full rounded-none">
+                <Button variant="secondary" size="sm" className="admin-control h-full rounded-none">
                     <Cog/>
                 </Button>
             </DialogTrigger>

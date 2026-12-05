@@ -64,8 +64,8 @@ export function DemoBanner() {
             <div style={{height}} aria-hidden/>
             <div ref={bannerRef} className="fixed inset-x-0 bottom-0 z-50 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t border-amber-500/40 bg-amber-500/15 px-4 py-2 text-center text-xs text-amber-200 backdrop-blur">
                 <span>
-                    Demo with fictional data: Antoni is the groom, Nina his bride-to-be, and the other eleven are
-                    friends collecting tokens over his bachelor weekend. {describeNextReset(data.lastResetAt, now)}
+                    Demo instance with fictional data. {describeNextReset(data.lastResetAt, now)} The admin panel is
+                    open, feel free to break things.
                 </span>
                 <button type="button" onClick={() => setTourOpen(true)}
                         className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-amber-400/60 bg-amber-400/15 px-2.5 py-0.5 font-medium text-amber-100 transition-colors hover:bg-amber-400/30">

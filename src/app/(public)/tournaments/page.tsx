@@ -129,7 +129,7 @@ function TournamentsView() {
                                         {isAdmin && finished && <Button
                                             variant="destructive"
                                             size="sm"
-                                            className="h-full rounded-none"
+                                            className="admin-control h-full rounded-none"
                                             onClick={() => {
                                                 if (
                                                     confirm(

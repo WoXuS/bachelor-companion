@@ -144,7 +144,7 @@ export function EditTournamentDialog({tournamentId}: { tournamentId: string }) {
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild><Button variant="secondary" size="sm"
-                                           className="h-full rounded-none"><Cog/></Button></DialogTrigger>
+                                           className="admin-control h-full rounded-none"><Cog/></Button></DialogTrigger>
             <DialogContent className="sm:max-w-lg max-h-[80vh] overflow-y-auto">
                 <DialogHeader><DialogTitle>Edycja turnieju</DialogTitle></DialogHeader>
                 {isLoading || !t ? <div className="py-10 text-center text-sm text-gray-400">Ładowanie…</div> : (
