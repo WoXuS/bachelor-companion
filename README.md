@@ -18,6 +18,7 @@ are in English.
 - **Duels** - 1v1 matches with stakes
 - **Quizzes** - groom quiz and audience questions, scored live
 - **Easter eggs** - virtual ones hidden in the UI, physical ones via QR
+- **Live notifications** - everyone gets a toast the moment someone finds an egg, pushed over WebSockets (Pusher Channels)
 - **Transactions** - full ledger with per-entry undo
 - **Admin panel** - participants, eggs, printable QR codes that can be hidden and discovered in real life
 
