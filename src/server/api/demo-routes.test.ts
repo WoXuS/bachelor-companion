@@ -4,6 +4,9 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 const resetDemoData = vi.hoisted(() => vi.fn())
 vi.mock('@/server/db/seed/demo', () => ({resetDemoData}))
 
+const findDemoMeta = vi.hoisted(() => vi.fn())
+vi.mock('@/server/db/prisma', () => ({prisma: {demoMeta: {findUnique: findDemoMeta}}}))
+
 const originalEnv = {...process.env}
 
 function request(headers: Record<string, string> = {}) {
@@ -15,6 +18,7 @@ beforeEach(() => {
     process.env.SESSION_SECRET = 'x'.repeat(48)
     resetDemoData.mockReset()
     resetDemoData.mockResolvedValue({participants: 12})
+    findDemoMeta.mockReset()
     vi.resetModules()
 })
 
@@ -107,5 +111,37 @@ describe('demo login endpoint', () => {
         const res = await POST(new NextRequest('http://localhost/api/auth/demo-login', {method: 'POST'}))
 
         expect(res.cookies.get('sb_admin')?.httpOnly).toBe(true)
+    })
+})
+
+describe('demo status endpoint', () => {
+    const get = () => new NextRequest('http://localhost/api/demo/status')
+
+    it('reports demo off without touching the database', async () => {
+        delete process.env.DEMO_MODE
+        const {GET} = await import('@/app/api/demo/status/route')
+
+        const res = await GET(get())
+
+        expect(await res.json()).toEqual({demo: false, lastResetAt: null})
+        expect(findDemoMeta).not.toHaveBeenCalled()
+    })
+
+    it('returns the time of the last reset when demo mode is on', async () => {
+        process.env.DEMO_MODE = 'true'
+        findDemoMeta.mockResolvedValue({id: 'singleton', lastResetAt: new Date('2026-12-05T18:12:00Z')})
+        const {GET} = await import('@/app/api/demo/status/route')
+
+        const res = await GET(get())
+
+        expect(await res.json()).toEqual({demo: true, lastResetAt: '2026-12-05T18:12:00.000Z'})
+    })
+
+    it('returns null before the first reset', async () => {
+        process.env.DEMO_MODE = 'true'
+        findDemoMeta.mockResolvedValue(null)
+        const {GET} = await import('@/app/api/demo/status/route')
+
+        expect(await (await GET(get())).json()).toEqual({demo: true, lastResetAt: null})
     })
 })

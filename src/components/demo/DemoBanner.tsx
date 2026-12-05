@@ -1,27 +1,68 @@
 'use client'
 
-import {useQuery} from '@tanstack/react-query'
+import * as React from 'react'
+import {usePathname} from 'next/navigation'
+import {useQuery, useQueryClient} from '@tanstack/react-query'
+import {toast} from 'sonner'
+import {Compass} from 'lucide-react'
 import {apiGet} from '@/lib/api-client'
+import {describeNextReset} from '@/lib/demo'
 import {queryKeys} from '@/hooks/queries'
+import {DemoTour, recordVisit} from '@/components/demo/DemoTour'
 
-type DemoStatus = {demo: boolean; resetNote: string}
+type DemoStatus = {demo: boolean; lastResetAt: string | null}
+
+function useNow(intervalMs: number) {
+    const [now, setNow] = React.useState(() => Date.now())
+    React.useEffect(() => {
+        const id = setInterval(() => setNow(Date.now()), intervalMs)
+        return () => clearInterval(id)
+    }, [intervalMs])
+    return now
+}
 
 export function DemoBanner() {
+    const qc = useQueryClient()
+    const pathname = usePathname()
+    const now = useNow(30_000)
+    const [tourOpen, setTourOpen] = React.useState(false)
+    const seenReset = React.useRef<string | null>(null)
+
     const {data} = useQuery({
         queryKey: queryKeys.demoStatus,
         queryFn: () => apiGet<DemoStatus>('/api/demo/status'),
-        staleTime: Infinity,
+        refetchInterval: 60_000,
     })
+
+    React.useEffect(() => {
+        if (data?.demo) recordVisit(pathname)
+    }, [data?.demo, pathname])
+
+    React.useEffect(() => {
+        const last = data?.lastResetAt ?? null
+        if (last && seenReset.current && last !== seenReset.current) {
+            qc.invalidateQueries({predicate: (q) => q.queryKey[0] !== queryKeys.demoStatus[0]})
+            toast.info('The demo data was just reset.')
+        }
+        if (last) seenReset.current = last
+    }, [data?.lastResetAt, qc])
 
     if (!data?.demo) return null
 
     return (
         <>
             <div className="h-12" aria-hidden/>
-            <div className="fixed inset-x-0 bottom-0 z-50 border-t border-amber-500/40 bg-amber-500/15 px-4 py-2 text-center text-xs text-amber-200 backdrop-blur">
-                Instancja demonstracyjna - wszystkie dane są fikcyjne i resetowane {data.resetNote}.
-                Panel admina jest otwarty, możesz bez obaw wszystko poprzestawiać.
+            <div className="fixed inset-x-0 bottom-0 z-50 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t border-amber-500/40 bg-amber-500/15 px-4 py-2 text-center text-xs text-amber-200 backdrop-blur">
+                <span>
+                    Demo instance with fictional data. {describeNextReset(data.lastResetAt, now)} The admin panel is
+                    open, feel free to break things.
+                </span>
+                <button type="button" onClick={() => setTourOpen(true)}
+                        className="inline-flex items-center gap-1 rounded-full border border-amber-400/60 bg-amber-400/15 px-2.5 py-0.5 font-medium text-amber-100 transition-colors hover:bg-amber-400/30">
+                    <Compass size={14}/> Feature tour
+                </button>
             </div>
+            <DemoTour open={tourOpen} onOpenChange={setTourOpen}/>
         </>
     )
 }

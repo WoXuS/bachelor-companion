@@ -35,6 +35,11 @@ model QuizMeta {
   audienceBonusGranted Boolean @default(false)
 }
 
+model DemoMeta {
+  id          String   @id @default("singleton")
+  lastResetAt DateTime
+}
+
 enum EasterEggType {
   PHYSICAL
   VIRTUAL

@@ -144,9 +144,16 @@ export async function resetDemoData() {
     await buildQuiz(byName)
     await claimShopEgg(byName)
 
+    const resetAt = new Date()
+    await prisma.demoMeta.upsert({
+        where: {id: 'singleton'},
+        update: {lastResetAt: resetAt},
+        create: {lastResetAt: resetAt},
+    })
+
     return {
         participants: participants.length,
         groom: GROOM_NAME,
-        resetAt: new Date().toISOString(),
+        resetAt: resetAt.toISOString(),
     }
 }

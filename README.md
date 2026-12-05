@@ -145,14 +145,22 @@ database is rebuilt on a schedule. It is off unless `DEMO_MODE=true`, and the fl
 request time, so the same build behaves correctly in both roles.
 
 Turning it on does three things: the login page grows a passwordless **enter as admin** button, a
-banner tells visitors the data is fictional and resets, and `POST /api/demo/reset` starts accepting
-calls. Everything else - including how destructive the admin panel is - stays exactly as it is in
+banner tells visitors the data is fictional and counts down to the next reset, and
+`POST /api/demo/reset` starts accepting calls. Everything else - including how destructive the admin panel is - stays exactly as it is in
 production. That is the point: a read-only demo would hide the only part worth showing.
 
 The reset wipes every table, re-seeds the fixtures, then replays a scripted scenario so a visitor
 lands on something worth looking at rather than an empty shop: a 12-player tournament with two
 rounds played and a losers bracket generated, purchases, a transfer, a claimed easter egg, quiz
 answers, and a discount plus a per-item override so the pricing rules are visible. It is idempotent - running it twice leaves the same numbers.
+
+The banner and its **feature tour** are in English, since the interface itself is Polish. The tour is
+a side panel listing every feature with a one-line description and a link straight to it, ticking
+off the pages a visitor has already seen and offering the admin login in place. The countdown comes
+from `DemoMeta.lastResetAt`, which every reset writes: it counts to the next full hour, says "any
+minute now" once that hour's scheduled run is late, and falls back to a vague note if resets have
+stopped for two hours, so it never promises a reset that is not coming. When the banner notices a
+newer reset it refetches everything on the page.
 
 The endpoint is protected by `CRON_SECRET` as a bearer token and refuses to run without one. A
 GitHub Actions workflow (`.github/workflows/demo-reset.yml`) calls it hourly; set the repository
