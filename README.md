@@ -10,6 +10,17 @@ are in English.
 > All data in this repository is synthetic. Participant names, quiz questions and avatars are
 > generated fixtures - see [Seed data](#seed-data).
 
+## Features
+
+- **Shop** - buffs and troll items, global and per-item discounts
+- **Ranking** - live standings with podium and active buffs
+- **Tournaments** - automatically generated double-elimination brackets with byes and payouts, loser bracket included
+- **Duels** - 1v1 matches with stakes
+- **Quizzes** - groom quiz and audience questions, scored live
+- **Easter eggs** - virtual ones hidden in the UI, physical ones via QR
+- **Transactions** - full ledger with per-entry undo
+- **Admin panel** - participants, eggs, printable QR codes that can be hidden and discovered in real life
+
 ## What is interesting in here
 
 **A double-elimination bracket that survives odd player counts.** Tournaments seed players by
