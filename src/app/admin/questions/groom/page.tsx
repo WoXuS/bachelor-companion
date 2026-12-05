@@ -9,6 +9,7 @@ import AudioPlayer from '@/components/ui/AudioPlayer'
 import {PartyPopper, ThumbsDown} from "lucide-react";
 import {errMsg} from "@/lib/errors";
 import {apiGet, apiPost} from '@/lib/api-client'
+import {tokenWord} from '@/lib/currency'
 
 type NextQ = {
     question: { id: string; number: number; text: string; audioUrl?: string | null } | null
@@ -101,7 +102,7 @@ export default function GroomQuizPage() {
                     <div className="rounded-lg border bg-primary/10 p-3">
                         <p className="text-xs text-primary">Zdobyte punkty</p>
                         <p className="text-lg font-semibold text-primary">+{st.pointsEarned} <span
-                            className="text-sm">żetonów</span></p>
+                            className="text-sm">{tokenWord(st.pointsEarned)}</span></p>
                     </div>
                     <div className="rounded-lg border bg-amber-500/10 p-3">
                         <p className="text-xs text-amber-300">Wypite szoty</p>

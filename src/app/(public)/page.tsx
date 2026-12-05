@@ -18,6 +18,7 @@ import {Switch} from "@/components/ui/switch";
 import {errMsg} from "@/lib/errors";
 import {fetchParticipants} from '@/hooks/queries'
 import {apiDelete, apiGet, apiPost, apiPut} from '@/lib/api-client'
+import {tokenWord} from '@/lib/currency'
 
 type ShopItemView = ShopItemDto & {
     effectiveCost?: number
@@ -160,11 +161,11 @@ export default function HomePage() {
                                     {state.kind === 'discount' && (
                                         <>
                       <span className="text-sm font-semibold text-emerald-400">
-                        {effective} żetonów
+                        {effective} {tokenWord(effective)}
                       </span>
                                             {showStriked && (
                                                 <span className="text-xs text-slate-400 line-through">
-                          {item.cost} żetonów
+                          {item.cost} {tokenWord(item.cost)}
                         </span>
                                             )}
                                             <span
@@ -177,11 +178,11 @@ export default function HomePage() {
                                     {state.kind === 'surcharge' && (
                                         <>
                       <span className="text-sm font-semibold text-rose-400">
-                        {effective} żetonów
+                        {effective} {tokenWord(effective)}
                       </span>
                                             {showStriked && (
                                                 <span className="text-xs text-slate-400 line-through">
-                          {item.cost} żetonów
+                          {item.cost} {tokenWord(item.cost)}
                         </span>
                                             )}
                                             <span
@@ -193,7 +194,7 @@ export default function HomePage() {
 
                                     {state.kind === 'normal' && (
                                         <span className="text-sm font-semibold text-primary">
-                      {item.cost} żetonów
+                      {item.cost} {tokenWord(item.cost)}
                     </span>
                                     )}
                                 </div>
@@ -286,7 +287,7 @@ function PurchaseDialog({
                             Koszt: <span className="font-semibold text-slate-200">{effective}</span>{' '}
                             {effective !== item.cost && (
                                 <span className="ml-1 text-xs text-slate-500 line-through">{item.cost}</span>
-                            )} żetonów
+                            )} {tokenWord(effective)}
                         </div>
                     </div>
 

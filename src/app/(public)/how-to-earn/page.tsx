@@ -30,7 +30,7 @@ export default function HowToEarnPage() {
                     </p>
                 </li>
                 <li className="flex gap-2 text-sm justify-between items-center rounded-lg border border-slate-700/60 bg-gradient-to-br from-slate-900/60 to-slate-900/30 p-3 shadow-sm">
-                    <p>Pochowane żetony fizyczne</p>
+                    <p>Pochowane jajka fizyczne</p>
                     <p className="whitespace-nowrap text-slate-400 border-l-2 border-primary pl-3">
                         <span className="text-primary">
                             50 <span className="text-xs">żetonów</span>
@@ -38,7 +38,7 @@ export default function HowToEarnPage() {
                     </p>
                 </li>
                 <li className="flex gap-2 text-sm justify-between items-center rounded-lg border border-slate-700/60 bg-gradient-to-br from-slate-900/60 to-slate-900/30 p-3 shadow-sm">
-                    <p>Pochowane żetony na stronie</p>
+                    <p>Pochowane jajka na stronie</p>
                     <p className="whitespace-nowrap text-slate-400 border-l-2 border-primary pl-3">
                         <span className="text-primary">
                             50 <span className="text-xs">żetonów</span>

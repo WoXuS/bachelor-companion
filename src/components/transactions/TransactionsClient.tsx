@@ -24,6 +24,7 @@ import {RefreshCw, Trash2} from "lucide-react"
 import {errMsg} from "@/lib/errors";
 import {fetchParticipants} from '@/hooks/queries'
 import {apiDelete, apiGet, apiPost} from '@/lib/api-client'
+import {tokenWord} from '@/lib/currency'
 
 function fetchTransactions(participantId?: string, order: 'asc' | 'desc' = 'desc') {
     const query = new URLSearchParams({order})
@@ -170,11 +171,11 @@ export default function TransactionsClient({
                                     className={`font-semibold ${t.amount > 0 ? 'text-green-400' : 'text-red-400'}`}>
                                     {t.amount > 0 ? '+' : ''}{t.amount}
                                     <span
-                                        className="font-medium text-sm"> żetonów </span>{t.isDoubled && <span
+                                        className="font-medium text-sm"> {tokenWord(t.amount)} </span>{t.isDoubled && <span
                                     className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-1 text-[10px] font-semibold text-emerald-300">×2</span>}
                                     {typeof t.balanceAfter === 'number' && (
                                         <span
-                                            className="ml-2 text-xs text-gray-400 font-medium">→ saldo po: {t.balanceAfter} żetonów</span>
+                                            className="ml-2 text-xs text-gray-400 font-medium">→ saldo po: {t.balanceAfter} {tokenWord(t.balanceAfter)}</span>
                                     )}
                                 </div>
                             </div>

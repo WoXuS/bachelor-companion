@@ -9,6 +9,7 @@ import {TMatch, TTournament} from "@/types/tournament"
 import {Dialog, DialogContent, DialogHeader, DialogTitle} from "@/components/ui/dialog"
 import {RefreshCw} from "lucide-react"
 import {errMsg} from "@/lib/errors";
+import {tokenWord} from '@/lib/currency'
 
 const winsNeeded = (bestOf?: number) => Math.ceil((bestOf ?? 1) / 2)
 
@@ -212,12 +213,12 @@ export function MatchCard({
                         decided ? (
                             <span
                                 className={`text-xs ${match.nextMatchId ? 'text-emerald-400' : 'text-amber-500/70'} flex items-center gap-1`}>
-                +{prizeToShow.amount} żetonów
+                +{prizeToShow.amount} {tokenWord(prizeToShow.amount)}
                                 {prizeToShow.doubled && <span
                                     className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-1 text-[10px] font-semibold text-emerald-300">×2</span>}
               </span>
                         ) : (
-                            <span className="text-xs text-gray-500">{prizeToShow.amount} żetonów</span>
+                            <span className="text-xs text-gray-500">{prizeToShow.amount} {tokenWord(prizeToShow.amount)}</span>
                         )
                     ) : null}
                 </div>

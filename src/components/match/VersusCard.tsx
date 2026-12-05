@@ -8,6 +8,7 @@ import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/
 import {toast} from 'sonner'
 import {Crown, RefreshCw} from 'lucide-react'
 import {DuelDto} from "@/types/duel";
+import {tokenWord} from '@/lib/currency'
 
 type BestOf = 1 | 3 | 5
 const winsNeeded = (bestOf?: number) => Math.ceil((bestOf ?? 1) / 2)
@@ -132,7 +133,7 @@ export function VersusCard(props: Props) {
         <div className="flex w-full flex-col gap-10">
             <div className="flex flex-col gap-2 text-sm text-gray-400">
                 <p>
-                    Stawka{isTeam && ' na osobę'}: {prize?.amount} <span className="text-xs">żetonów</span> -{' '}
+                    Stawka{isTeam && ' na osobę'}: {prize?.amount} <span className="text-xs">{tokenWord(prize?.amount ?? 0)}</span> -{' '}
                     <span className={decided ? 'text-emerald-400' : 'text-orange-400'}>
             {decided ? `Wygrał: ${winnerSide === 'A' ? sideALabel : sideBLabel}` : 'W toku'}
           </span>
@@ -174,12 +175,12 @@ export function VersusCard(props: Props) {
                                                size={26}/>}
                                     {!isTeam && (
                                         <p className={`ml-auto text-xs ${winnerSide === 'B' ? 'text-destructive' : 'text-emerald-400'}`}>
-                                            {winnerSide === 'B' ? '-' : '+'}{prize?.amount} żetonów
+                                            {winnerSide === 'B' ? '-' : '+'}{prize?.amount} {tokenWord(prize?.amount ?? 0)}
                                         </p>
                                     )}
                                     {isTeam && winnerSide === 'A' && (
                                         <p className='ml-auto text-xs text-emerald-400'>
-                                            +{prize?.amount} żetonów
+                                            +{prize?.amount} {tokenWord(prize?.amount ?? 0)}
                                             {winnerDoubledCount > 0 && <span
                                                 className="ml-1 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-1 text-[10px] font-semibold text-emerald-300">×2×{winnerDoubledCount}</span>}
                                         </p>
@@ -219,12 +220,12 @@ export function VersusCard(props: Props) {
                                                    size={26}/>}
                                         {!isTeam && (
                                             <p className={`ml-auto text-xs ${winnerSide === 'B' ? 'text-emerald-400' : 'text-destructive'}`}>
-                                                {winnerSide === 'B' ? '+' : '-'} {prize?.amount} żetonów
+                                                {winnerSide === 'B' ? '+' : '-'} {prize?.amount} {tokenWord(prize?.amount ?? 0)}
                                             </p>
                                         )}
                                         {isTeam && winnerSide === 'B' && (
                                             <p className='ml-auto text-xs text-emerald-400'>
-                                                +{prize?.amount} żetonów
+                                                +{prize?.amount} {tokenWord(prize?.amount ?? 0)}
                                                 {winnerDoubledCount > 0 && <span
                                                     className="ml-1 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-1 text-[10px] font-semibold text-emerald-300">×2×{winnerDoubledCount}</span>}
                                             </p>

@@ -18,6 +18,7 @@ import * as React from "react";
 import VirtualEggButton from "@/components/easter-egg/VirtualEggButton";
 import {errMsg} from "@/lib/errors";
 import {apiDelete, apiGet, apiPost} from '@/lib/api-client'
+import {tokenWord} from '@/lib/currency'
 
 const fetchTournaments = () => apiGet<TournamentListItemDto[]>('/api/tournaments')
 
@@ -100,11 +101,11 @@ export default function TournamentsPage() {
                                         <p className={`text-sm ${finished ? 'text-emerald-400' : 'text-orange-400'}`}>{status} - {currentRoundLabel}</p>
                                         <div className="text-xs text-gray-400 flex gap-0.5 flex-col">
                                             {t.type === 'SOLO' ? (<><p>Nagroda główna: <span
-                                                className="text-primary">{t.mainPrize} żetonów</span></p>
+                                                className="text-primary">{t.mainPrize} {tokenWord(t.mainPrize)}</span></p>
                                                 <p>Nagroda za mecz: <span
-                                                    className="text-primary">{t.matchWinPrize} żetonów</span>
+                                                    className="text-primary">{t.matchWinPrize} {tokenWord(t.matchWinPrize)}</span>
                                                 </p></>) : (<p>Nagroda na osobę: <span
-                                                className="text-primary">{t.mainPrize} żetonów</span></p>)}
+                                                className="text-primary">{t.mainPrize} {tokenWord(t.mainPrize)}</span></p>)}
 
                                         </div>
                                     </div>
@@ -164,7 +165,7 @@ export default function TournamentsPage() {
                                         </div>
                                     </div>
                                     <div className="text-xs text-gray-400">Stawka: <span
-                                        className="text-primary">{d.stake} żetonów</span></div>
+                                        className="text-primary">{d.stake} {tokenWord(d.stake)}</span></div>
 
                                 </div>
                                 <div className="flex items-stretch">
