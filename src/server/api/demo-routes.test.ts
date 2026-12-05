@@ -1,6 +1,8 @@
 import {NextRequest} from 'next/server'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
+const noParams = {params: Promise.resolve({})}
+
 const resetDemoData = vi.hoisted(() => vi.fn())
 vi.mock('@/server/db/seed/demo', () => ({resetDemoData}))
 
@@ -32,7 +34,7 @@ describe('demo reset endpoint', () => {
         process.env.CRON_SECRET = 'secret'
         const {POST} = await import('@/app/api/demo/reset/route')
 
-        const res = await POST(request({authorization: 'Bearer secret'}))
+        const res = await POST(request({authorization: 'Bearer secret'}), noParams)
 
         expect(res.status).toBe(404)
         expect(resetDemoData).not.toHaveBeenCalled()
@@ -43,7 +45,7 @@ describe('demo reset endpoint', () => {
         process.env.CRON_SECRET = 'secret'
         const {POST} = await import('@/app/api/demo/reset/route')
 
-        expect((await POST(request({authorization: 'Bearer secret'}))).status).toBe(404)
+        expect((await POST(request({authorization: 'Bearer secret'}), noParams)).status).toBe(404)
     })
 
     it('refuses to run when no cron secret is configured', async () => {
@@ -51,7 +53,7 @@ describe('demo reset endpoint', () => {
         delete process.env.CRON_SECRET
         const {POST} = await import('@/app/api/demo/reset/route')
 
-        expect((await POST(request())).status).toBe(401)
+        expect((await POST(request(), noParams)).status).toBe(401)
         expect(resetDemoData).not.toHaveBeenCalled()
     })
 
@@ -60,9 +62,9 @@ describe('demo reset endpoint', () => {
         process.env.CRON_SECRET = 'secret'
         const {POST} = await import('@/app/api/demo/reset/route')
 
-        expect((await POST(request())).status).toBe(401)
-        expect((await POST(request({authorization: 'Bearer wrong'}))).status).toBe(401)
-        expect((await POST(request({authorization: 'secret'}))).status).toBe(401)
+        expect((await POST(request(), noParams)).status).toBe(401)
+        expect((await POST(request({authorization: 'Bearer wrong'}), noParams)).status).toBe(401)
+        expect((await POST(request({authorization: 'secret'}), noParams)).status).toBe(401)
         expect(resetDemoData).not.toHaveBeenCalled()
     })
 
@@ -71,7 +73,7 @@ describe('demo reset endpoint', () => {
         process.env.CRON_SECRET = 'secret'
         const {POST} = await import('@/app/api/demo/reset/route')
 
-        const res = await POST(request({authorization: 'Bearer secret'}))
+        const res = await POST(request({authorization: 'Bearer secret'}), noParams)
 
         expect(res.status).toBe(200)
         expect(await res.json()).toEqual({participants: 12})
@@ -84,7 +86,7 @@ describe('demo login endpoint', () => {
         delete process.env.DEMO_MODE
         const {POST} = await import('@/app/api/auth/demo-login/route')
 
-        const res = await POST(new NextRequest('http://localhost/api/auth/demo-login', {method: 'POST'}))
+        const res = await POST(new NextRequest('http://localhost/api/auth/demo-login', {method: 'POST'}), noParams)
 
         expect(res.status).toBe(404)
         expect(res.cookies.get('sb_admin')).toBeUndefined()
@@ -97,7 +99,7 @@ describe('demo login endpoint', () => {
             import('@/lib/session-token'),
         ])
 
-        const res = await POST(new NextRequest('http://localhost/api/auth/demo-login', {method: 'POST'}))
+        const res = await POST(new NextRequest('http://localhost/api/auth/demo-login', {method: 'POST'}), noParams)
         const token = res.cookies.get('sb_admin')?.value
 
         expect(res.status).toBe(200)
@@ -108,7 +110,7 @@ describe('demo login endpoint', () => {
         process.env.DEMO_MODE = 'true'
         const {POST} = await import('@/app/api/auth/demo-login/route')
 
-        const res = await POST(new NextRequest('http://localhost/api/auth/demo-login', {method: 'POST'}))
+        const res = await POST(new NextRequest('http://localhost/api/auth/demo-login', {method: 'POST'}), noParams)
 
         expect(res.cookies.get('sb_admin')?.httpOnly).toBe(true)
     })
@@ -121,7 +123,7 @@ describe('demo status endpoint', () => {
         delete process.env.DEMO_MODE
         const {GET} = await import('@/app/api/demo/status/route')
 
-        const res = await GET(get())
+        const res = await GET(get(), noParams)
 
         expect(await res.json()).toEqual({demo: false, lastResetAt: null})
         expect(findDemoMeta).not.toHaveBeenCalled()
@@ -132,7 +134,7 @@ describe('demo status endpoint', () => {
         findDemoMeta.mockResolvedValue({id: 'singleton', lastResetAt: new Date('2026-12-05T18:12:00Z')})
         const {GET} = await import('@/app/api/demo/status/route')
 
-        const res = await GET(get())
+        const res = await GET(get(), noParams)
 
         expect(await res.json()).toEqual({demo: true, lastResetAt: '2026-12-05T18:12:00.000Z'})
     })
@@ -142,6 +144,6 @@ describe('demo status endpoint', () => {
         findDemoMeta.mockResolvedValue(null)
         const {GET} = await import('@/app/api/demo/status/route')
 
-        expect(await (await GET(get())).json()).toEqual({demo: true, lastResetAt: null})
+        expect(await (await GET(get(), noParams)).json()).toEqual({demo: true, lastResetAt: null})
     })
 })

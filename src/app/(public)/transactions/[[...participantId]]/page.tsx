@@ -1,18 +1,18 @@
 import TransactionsClient from "@/components/transactions/TransactionsClient";
 export const dynamicParams = true
-export default function Page({
-                                 params,
-                                 searchParams,
-                             }: {
-    params: { participantId?: string }
-    searchParams?: { order?: 'asc' | 'desc' }
+export default async function Page({
+                                       params,
+                                       searchParams,
+                                   }: {
+    params: Promise<{ participantId?: string[] }>
+    searchParams: Promise<{ order?: 'asc' | 'desc' }>
 }) {
-    const participantId =
-        Array.isArray(params.participantId) ? params.participantId[0] : undefined
+    const {participantId} = await params
+    const {order} = await searchParams
     return (
         <TransactionsClient
-            participantId={participantId}
-            initialOrder={searchParams?.order}
+            participantId={participantId?.[0]}
+            initialOrder={order}
         />
     )
 }

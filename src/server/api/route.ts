@@ -4,7 +4,7 @@ import type {ZodType} from 'zod'
 import {AppError, unauthorized} from '@/lib/errors'
 import {isAdminRequest} from '@/lib/session'
 
-type NextRouteContext = {params: unknown}
+type NextRouteContext = {params: Promise<unknown> | unknown}
 
 type HandlerArgs<TParams, TBody> = {
     req: NextRequest
@@ -19,9 +19,8 @@ type RouteOptions<TParams, TBody> = {
     handler: (args: HandlerArgs<TParams, TBody>) => Promise<unknown>
 }
 
-async function resolveParams(ctx: NextRouteContext | undefined): Promise<unknown> {
-    if (!ctx) return {}
-    return ctx.params instanceof Promise ? await ctx.params : ctx.params
+async function resolveParams(ctx: NextRouteContext): Promise<unknown> {
+    return (await ctx.params) ?? {}
 }
 
 function issuesToMessage(error: unknown): string {
@@ -50,7 +49,7 @@ async function readJsonBody(req: NextRequest): Promise<unknown> {
 export function defineRoute<TParams = Record<string, never>, TBody = undefined>(
     options: RouteOptions<TParams, TBody>,
 ) {
-    return async (req: NextRequest, ctx?: NextRouteContext): Promise<NextResponse> => {
+    return async (req: NextRequest, ctx: {params: Promise<unknown>}): Promise<NextResponse> => {
         try {
             if (options.admin && !(await isAdminRequest(req))) throw unauthorized()
 
