@@ -236,7 +236,7 @@ export async function finalizeAudienceBonus() {
             throw new Error('Nie wszystkie pytania do publiki zostały jeszcze rozliczone')
         }
 
-        const winners = await computeAudienceWinners(tx, true) // true => przyznaj nagrody
+        const winners = await computeAudienceWinners(tx, true)
         await tx.quizMeta.upsert({
             where: {id: 'singleton'},
             update: {audienceBonusGranted: true},

@@ -25,7 +25,7 @@ type MemberChip = {
 }
 
 type Props = {
-    matchId: string // <- NOWE
+    matchId: string
     sideALabel: string
     sideBLabel: string
     decided: boolean
@@ -189,7 +189,7 @@ export function VersusCard(props: Props) {
                             )}
 
                             {winnerSide === 'A' && !isBye && onResetAction && canEdit && (
-                                <Button className="admin-control ml-auto" size="icon" variant="destructive"
+                                <Button className="admin-outline-sm ml-auto rounded p-0.5" size="icon" variant="admin-danger"
                                         onClick={() => onResetAction()}>
                                     <RefreshCw size="16"/>
                                 </Button>
@@ -234,7 +234,7 @@ export function VersusCard(props: Props) {
                                 )}
 
                                 {winnerSide === 'B' && onResetAction && canEdit && (
-                                    <Button className="admin-control ml-auto" size="icon" variant="destructive"
+                                    <Button className="admin-outline-sm ml-auto rounded p-0.5" size="icon" variant="admin-danger"
                                             onClick={() => onResetAction()}>
                                         <RefreshCw size="16"/>
                                     </Button>

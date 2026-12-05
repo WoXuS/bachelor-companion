@@ -143,7 +143,7 @@ export function EditTournamentDialog({tournamentId}: { tournamentId: string }) {
     })
     return (
         <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild><Button variant="secondary" size="sm"
+            <DialogTrigger asChild><Button variant="admin" size="sm"
                                            className="admin-control h-full rounded-none"><Cog/></Button></DialogTrigger>
             <DialogContent className="sm:max-w-lg max-h-[80vh] overflow-y-auto">
                 <DialogHeader><DialogTitle>Edycja turnieju</DialogTitle></DialogHeader>

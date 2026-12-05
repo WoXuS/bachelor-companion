@@ -182,7 +182,7 @@ export default function TransactionsClient({
                             {isAdmin && (
                                 <div className="flex items-stretch">
                                     {!isRevert && (<Button
-                                        variant={`${wouldBeNegative ? 'outline' : 'secondary'}`}
+                                        variant={wouldBeNegative ? 'outline' : 'admin'}
                                         size="sm"
                                         className={`admin-control h-full rounded-none ${wouldBeNegative && 'opacity-40'}`}
                                         onClick={() =>
@@ -195,7 +195,7 @@ export default function TransactionsClient({
                                         <RefreshCw className={`${revertMut.isPending ? 'animate-spin' : ''}`}/>
                                     </Button>)}
                                     <Button
-                                        variant={`${wouldBeNegative ? 'outline' : 'destructive'}`}
+                                        variant={wouldBeNegative ? 'outline' : 'admin-danger'}
                                         size="sm"
                                         className={`admin-control h-full ${!isRevert ? 'rounded-none rounded-e-lg' : ''} ${wouldBeNegative && 'opacity-40'}`}
                                         onClick={() =>
@@ -246,7 +246,7 @@ function NewTransferDialog({participants}: { participants: ParticipantDto[] }) {
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button className="admin-control flex-1" variant="secondary">+ Nowa transakcja</Button>
+                <Button className="admin-control flex-1" variant="admin">+ Nowa transakcja</Button>
             </DialogTrigger>
             <DialogContent>
                 <DialogHeader><DialogTitle>Wymiana żetonów</DialogTitle></DialogHeader>

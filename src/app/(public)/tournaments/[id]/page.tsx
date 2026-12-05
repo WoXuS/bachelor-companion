@@ -116,7 +116,7 @@ export default function TournamentDetailPage() {
                     )}
                     {isAdmin && tab === 'LOSERS' && losersOnly(tournament.matches).length === 0 && (
                         <Button
-                            variant="secondary"
+                            variant="admin"
                             className="admin-control"
                             onClick={() => {
                                 createConsolation(tournament.id)

@@ -127,7 +127,7 @@ function TournamentsView() {
                                     <div className="flex items-stretch">
                                         {isAdmin && !finished && <EditTournamentDialog tournamentId={t.id}/>}
                                         {isAdmin && finished && <Button
-                                            variant="destructive"
+                                            variant="admin-danger"
                                             size="sm"
                                             className="admin-control h-full rounded-none"
                                             onClick={() => {

@@ -112,7 +112,7 @@ export default function EasterEggByCodePage() {
                     {isAdmin && (
                         <div className="flex items-center gap-2">
                             <Button
-                                variant="secondary"
+                                variant="admin"
                                 className="admin-control"
                                 onClick={() => reactivateMut.mutate()}
                                 disabled={reactivateMut.isPending}

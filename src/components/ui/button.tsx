@@ -17,6 +17,10 @@ const buttonVariants = cva(
           "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50",
         secondary:
           "bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80",
+        admin:
+          "bg-admin/20 text-violet-100 shadow-xs hover:bg-admin/35",
+        "admin-danger":
+          "bg-destructive/20 text-red-300 shadow-xs hover:bg-destructive/35",
         ghost:
           "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
         link: "h-auto text-secondary underline-offset-4 hover:underline",

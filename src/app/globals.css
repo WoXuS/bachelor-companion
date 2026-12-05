@@ -154,3 +154,8 @@
     border-style: dashed !important;
     border-color: var(--admin) !important;
 }
+
+@utility admin-outline-sm {
+    outline: 1.5px dashed var(--admin) !important;
+    outline-offset: -1.5px !important;
+}

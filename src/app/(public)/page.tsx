@@ -357,7 +357,7 @@ function AddEditItemDialog({
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogTrigger asChild>
-                <Button size="sm" variant={shopItem ? 'secondary' : 'default'}
+                <Button size="sm" variant="admin"
                         className={`admin-control ${shopItem ? 'h-full rounded-none' : 'w-full'}`}>
                     {shopItem ? <Cog/> : '+'}
                 </Button>
@@ -478,7 +478,7 @@ function AdminShopControls() {
     }
 
     const savePercent = () => {
-        const val = Math.max(0, Math.min(80, Math.round(localPercent))) // clamp 0..80
+        const val = Math.max(0, Math.min(80, Math.round(localPercent)))
         mutateCfg.mutate({discountPercent: val})
     }
 
@@ -486,7 +486,7 @@ function AdminShopControls() {
         <div className="admin-border rounded-lg border bg-slate-900/50 p-3 shadow-sm">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div className="flex items-center gap-2">
-                    <Button size="sm" variant={cfg?.discountsEnabled ? 'secondary' : 'default'} onClick={toggle}>
+                    <Button size="sm" variant={cfg?.discountsEnabled ? 'admin-danger' : 'admin'} onClick={toggle}>
                         {cfg?.discountsEnabled ? 'Wyłącz zniżki' : 'Włącz zniżki'}
                     </Button>
                     <div className="text-xs text-slate-400">

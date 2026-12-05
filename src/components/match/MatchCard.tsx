@@ -243,7 +243,7 @@ export function MatchCard({
                     )}
 
                     {winnerSide === 'A' && !match.isBye && canRevert && (
-                        <Button className="admin-control ml-2" size="icon" variant="destructive" onClick={() => resetMut.mutate()}>
+                        <Button className="admin-outline-sm ml-2 rounded p-0.5" size="icon" variant="admin-danger" onClick={() => resetMut.mutate()}>
                             <RefreshCw size="16" className={`${resetMut.isPending ? 'animate-spin' : ''}`}/>
                         </Button>
                     )}
@@ -268,7 +268,7 @@ export function MatchCard({
                     )}
 
                     {winnerSide === 'B' && canRevert && (
-                        <Button className="admin-control ml-2" size="icon" variant="destructive" onClick={() => resetMut.mutate()}>
+                        <Button className="admin-outline-sm ml-2 rounded p-0.5" size="icon" variant="admin-danger" onClick={() => resetMut.mutate()}>
                             <RefreshCw size="16" className={`${resetMut.isPending ? 'animate-spin' : ''}`}/>
                         </Button>
                     )}

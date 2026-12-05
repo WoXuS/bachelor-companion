@@ -531,12 +531,12 @@ export async function createConsolationBracket(
             select: {id: true, balance: true},
             orderBy: {balance: 'desc'},
         })
-        const seeded = seeds.map(s => s.id) // najlepszy balans = wyżej seed
+        const seeded = seeds.map(s => s.id)
 
         const L = seeded.length
         const pow2Down = 1 << Math.floor(Math.log2(L))
         const hasPlayIn = L !== pow2Down
-        const playInPairs = L - pow2Down // liczba par w L0
+        const playInPairs = L - pow2Down
 
         const l0Pool = hasPlayIn ? seeded.slice(-2 * playInPairs) : []
         const fixedL1 = hasPlayIn ? seeded.slice(0, seeded.length - l0Pool.length) : seeded.slice()

@@ -160,7 +160,7 @@ export default function EditSeedingDialog({
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogTrigger asChild>
-                <Button variant="secondary" className="admin-control">Edycja rozstawienia (Runda 0)</Button>
+                <Button variant="admin" className="admin-control">Edycja rozstawienia (Runda 0)</Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-lg max-h-[80vh] overflow-y-auto [transform:none]">
                 <DialogHeader>
