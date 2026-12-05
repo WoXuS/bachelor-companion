@@ -3,7 +3,8 @@
 import {useQuery, useMutation, useQueryClient} from '@tanstack/react-query'
 import {Button} from '@/components/ui/button'
 import Link from 'next/link'
-import {useState} from 'react'
+import {Suspense} from 'react'
+import {usePathname, useRouter, useSearchParams} from 'next/navigation'
 import {toast} from 'sonner'
 import {getAdmin} from '@/hooks/useAdmin'
 import {CreateTournamentPayload, TournamentListItemDto} from '@/types/api'
@@ -30,8 +31,21 @@ const createTournament = (payload: CreateTournamentPayload) =>
 const createDuel = (payload: { title: string; stake: number; playerAId: string; playerBId: string }) =>
     apiPost<DuelDto>('/api/duels', payload)
 
+type Tab = 'tournaments' | 'duels'
+
 export default function TournamentsPage() {
+    return (
+        <Suspense>
+            <TournamentsView/>
+        </Suspense>
+    )
+}
+
+function TournamentsView() {
     const qc = useQueryClient()
+    const router = useRouter()
+    const pathname = usePathname()
+    const searchParams = useSearchParams()
     const {data: me} = useQuery({queryKey: ['me'], queryFn: getAdmin})
     const isAdmin = !!me?.isAdmin
 
@@ -41,7 +55,8 @@ export default function TournamentsPage() {
     })
     const {data: duels = [], isLoading: dLoading} = useQuery({queryKey: ['duels'], queryFn: fetchDuels})
 
-    const [tab, setTab] = useState<'tournaments' | 'duels'>('tournaments')
+    const tab: Tab = searchParams.get('tab') === 'duels' ? 'duels' : 'tournaments'
+    const setTab = (next: Tab) => router.replace(next === 'duels' ? `${pathname}?tab=duels` : pathname, {scroll: false})
 
     const createTournamentMut = useMutation({
         mutationFn: createTournament,
