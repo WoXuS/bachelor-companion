@@ -1,7 +1,7 @@
 import {prisma} from '../prisma'
 import {Tx, withTx} from '../transaction'
 import {seedBaseData} from './index'
-import {GROOM_NAME} from './fixtures'
+import {GROOM_NAME, codeForEgg, demoTourEgg} from './fixtures'
 import {
     createConsolationBracket,
     createSoloTournament,
@@ -9,6 +9,7 @@ import {
 } from '../services/tournaments.service'
 import {addTransaction, purchaseFor, transferBetween} from '../services/economy.service'
 import {claimEgg} from '../services/easter-eggs.service'
+import {createDuel, reportDuel} from '../services/duels.service'
 import {awardAudience, markGroom} from '../services/quiz.service'
 import {getNextQuestion} from '../services/quiz.service'
 import {updateShopConfig} from '../services/pricing.service'
@@ -107,6 +108,23 @@ async function buildEconomy(byName: Record<string, string>) {
     await updateShopConfig({discountsEnabled: true, discountPercent: 20})
 }
 
+async function buildDuels(byName: Record<string, string>) {
+    const settled = await createDuel({
+        title: 'Siłowanie na rękę',
+        stake: 20,
+        playerAId: byName['Leon'],
+        playerBId: byName['Henryk'],
+    })
+    await reportDuel({id: settled.id, winner: 'A', scoreA: 1, scoreB: 0})
+
+    await createDuel({
+        title: 'Wyścig kajakowy',
+        stake: 40,
+        playerAId: byName['Julian'],
+        playerBId: byName['Igor'],
+    })
+}
+
 async function buildQuiz(byName: Record<string, string>) {
     for (let i = 0; i < 4; i++) {
         const next = await getNextQuestion('GROOM')
@@ -131,6 +149,9 @@ export async function resetDemoData() {
         async (tx) => {
             await wipe(tx)
             await seedBaseData(tx)
+            await tx.easterEgg.create({
+                data: {...demoTourEgg, type: 'VIRTUAL', code: codeForEgg(demoTourEgg.number, 'VIRTUAL'), active: true},
+            })
         },
         undefined,
         {timeout: 60_000},
@@ -141,6 +162,7 @@ export async function resetDemoData() {
 
     await buildTournament(participants.map((p) => p.id))
     await buildEconomy(byName)
+    await buildDuels(byName)
     await buildQuiz(byName)
     await claimShopEgg(byName)
 

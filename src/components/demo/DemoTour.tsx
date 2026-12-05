@@ -8,23 +8,66 @@ import {toast} from 'sonner'
 import {Check, ShieldCheck} from 'lucide-react'
 import {Button} from '@/components/ui/button'
 import {Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle} from '@/components/ui/sheet'
+import VirtualEggButton from '@/components/easter-egg/VirtualEggButton'
 import {apiGet, apiPost} from '@/lib/api-client'
 import {errMsg} from '@/lib/errors'
 import {getAdmin} from '@/hooks/useAdmin'
 import {queryKeys} from '@/hooks/queries'
 
 const VISITED_KEY = 'demo-tour-visited'
+const TOUR_EGG = 'feature-tour'
+const PUSHER_CONFIGURED = !!process.env.NEXT_PUBLIC_PUSHER_KEY
 
 type TourStop = {
     title: string
-    description: string
+    description: React.ReactNode
     href?: string
     admin?: boolean
     matches?: (pathname: string) => boolean
+    done?: boolean
+    tracked?: boolean
 }
 
-function tourStops(tournamentHref: string): TourStop[] {
-    const stops: TourStop[] = [
+function readVisited(): Set<string> {
+    try {
+        return new Set(JSON.parse(localStorage.getItem(VISITED_KEY) ?? '[]') as string[])
+    } catch {
+        return new Set()
+    }
+}
+
+export function recordVisit(pathname: string) {
+    const visited = readVisited()
+    if (visited.has(pathname)) return
+    visited.add(pathname)
+    localStorage.setItem(VISITED_KEY, JSON.stringify([...visited]))
+}
+
+function isDone(stop: TourStop, visited: Set<string>) {
+    if (stop.done !== undefined) return stop.done
+    if (!stop.href) return false
+    return [...visited].some((p) => (stop.matches ? stop.matches(p) : p === stop.href))
+}
+
+function EggStop({claimed}: {claimed: boolean}) {
+    return (
+        <>
+            Faded egg icons hide across the app, each worth 50 tokens to whoever claims it first.{' '}
+            {claimed ? (
+                <>The one hidden in this card has been claimed already. It comes back with the next reset.</>
+            ) : (
+                <span className="inline-flex items-center gap-1">
+                    Start with the one in this card:
+                    <VirtualEggButton placementKey={TOUR_EGG} size={22}
+                                      className="inline cursor-pointer opacity-60 transition-opacity hover:opacity-100"/>
+                </span>
+            )}
+        </>
+    )
+}
+
+function tourStops(tournamentHref: string, eggClaimed: boolean): TourStop[] {
+    return [
         {
             title: 'Shop and pricing',
             description: 'Buffs and troll items. A global 20% discount, with a per-item override pushing Double Points up instead.',
@@ -32,8 +75,24 @@ function tourStops(tournamentHref: string): TourStop[] {
         },
         {
             title: 'Ranking',
-            description: 'Live standings with a podium and active double-points buffs. Look closely, eggs hide here too.',
+            description: 'Live standings with a podium and active double-points buffs.',
             href: '/ranking',
+        },
+        {
+            title: 'Virtual easter eggs',
+            description: <EggStop claimed={eggClaimed}/>,
+            done: eggClaimed,
+            tracked: true,
+        },
+        {
+            title: 'Live notifications',
+            description: (
+                <>
+                    The moment anyone claims an egg, every open screen gets a toast, pushed over WebSockets. Open the app
+                    in a second window or on your phone, claim an egg in one and watch the other.
+                    {!PUSHER_CONFIGURED && ' Pusher is not configured on this instance, so the toast will not show here.'}
+                </>
+            ),
         },
         {
             title: 'Tournament bracket',
@@ -43,8 +102,9 @@ function tourStops(tournamentHref: string): TourStop[] {
         },
         {
             title: 'Duels',
-            description: '1v1 matches where the loser pays the stake to the winner. Create one from the tournaments page as admin.',
-            href: '/tournaments',
+            description: '1v1 matches where the loser pays the stake to the winner. One is settled, the other is waiting for an admin to score it.',
+            href: '/tournaments?tab=duels',
+            matches: (p) => p === '/tournaments' || p.startsWith('/duels/'),
         },
         {
             title: 'Transaction ledger',
@@ -83,34 +143,9 @@ function tourStops(tournamentHref: string): TourStop[] {
             href: '/how-to-earn',
         },
     ]
-    if (process.env.NEXT_PUBLIC_PUSHER_KEY) {
-        stops.push({
-            title: 'Live notifications',
-            description: 'Claim an easter egg and every open tab gets a toast over WebSockets. Try it with two windows side by side.',
-        })
-    }
-    return stops
 }
 
-function readVisited(): Set<string> {
-    try {
-        return new Set(JSON.parse(localStorage.getItem(VISITED_KEY) ?? '[]') as string[])
-    } catch {
-        return new Set()
-    }
-}
-
-export function recordVisit(pathname: string) {
-    const visited = readVisited()
-    if (visited.has(pathname)) return
-    visited.add(pathname)
-    localStorage.setItem(VISITED_KEY, JSON.stringify([...visited]))
-}
-
-function isVisited(stop: TourStop, visited: Set<string>) {
-    if (!stop.href) return false
-    return [...visited].some((p) => (stop.matches ? stop.matches(p) : p === stop.href))
-}
+const card = 'rounded-lg border border-slate-700/60 bg-gradient-to-br from-slate-900/60 to-slate-900/30 p-3 shadow-sm'
 
 export function DemoTour({open, onOpenChange}: {open: boolean; onOpenChange: (open: boolean) => void}) {
     const router = useRouter()
@@ -124,15 +159,23 @@ export function DemoTour({open, onOpenChange}: {open: boolean; onOpenChange: (op
         queryFn: () => apiGet<{id: string; title: string}[]>('/api/tournaments'),
         enabled: open,
     })
+    const {data: tourEgg} = useQuery({
+        queryKey: queryKeys.eggSlot(TOUR_EGG),
+        queryFn: () => apiGet<{id: string; active: boolean} | null>(`/api/easter-eggs/placement/${TOUR_EGG}`),
+        enabled: open,
+    })
 
     React.useEffect(() => {
         if (open) setVisited(readVisited())
     }, [open])
 
     const isAdmin = !!me?.isAdmin
-    const stops = tourStops(tournaments[0] ? `/tournaments/${tournaments[0].id}` : '/tournaments')
-    const explored = stops.filter((s) => isVisited(s, visited)).length
-    const linked = stops.filter((s) => s.href).length
+    const stops = tourStops(
+        tournaments[0] ? `/tournaments/${tournaments[0].id}` : '/tournaments',
+        !!tourEgg && !tourEgg.active,
+    )
+    const tracked = stops.filter((s) => s.href || s.tracked)
+    const explored = tracked.filter((s) => isDone(s, visited)).length
 
     const enterAsAdmin = async () => {
         setEntering(true)
@@ -140,7 +183,7 @@ export function DemoTour({open, onOpenChange}: {open: boolean; onOpenChange: (op
             await apiPost('/api/auth/demo-login')
             await qc.invalidateQueries({queryKey: queryKeys.me})
             router.refresh()
-            toast.success('You are now the admin. Admin controls are unlocked everywhere.')
+            toast.success('You are the admin now. Look for the red buttons.')
         } catch (e) {
             toast.error(errMsg(e))
         } finally {
@@ -150,64 +193,100 @@ export function DemoTour({open, onOpenChange}: {open: boolean; onOpenChange: (op
 
     return (
         <Sheet open={open} onOpenChange={onOpenChange}>
-            <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
-                <SheetHeader>
-                    <SheetTitle>Feature tour</SheetTitle>
-                    <SheetDescription>
-                        The app was built for a Polish party, so its interface is in Polish. This guide points you to
-                        each feature. Explored {explored} of {linked}.
+            <SheetContent side="right"
+                          className="w-full gap-0 overflow-y-auto border-l border-primary/30 bg-[#1f1f1f] sm:max-w-md">
+                <SheetHeader className="space-y-2 pb-3">
+                    <SheetTitle className="text-2xl font-bold text-white">Feature tour</SheetTitle>
+                    <SheetDescription className="space-y-2 text-sm text-slate-300">
+                        <span className="block">
+                            This app ran a real bachelor weekend: a dozen guests on their phones at once, earning and
+                            spending tokens while one person ran the show. Every screen is built for a phone first, so
+                            try it on yours or in a narrow window.
+                        </span>
+                        <span className="block text-slate-400">
+                            The interface is in Polish; this guide will point you to everything worth seeing.
+                        </span>
                     </SheetDescription>
                 </SheetHeader>
 
-                <div className="px-4">
-                    {isAdmin ? (
-                        <p className="flex items-center gap-2 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
-                            <ShieldCheck size={16}/> You are the admin. Every control is unlocked.
+                <div className="space-y-3 px-4 pb-6">
+                    <div className={card}>
+                        <p className="text-xs font-semibold uppercase tracking-wide text-primary">The cast, all fictional</p>
+                        <p className="mt-1 text-sm text-slate-300">
+                            <b className="text-white">Antoni</b> is the groom and <b className="text-white">Nina</b> his
+                            bride-to-be, who only appears in the quiz. The other eleven are his friends, competing for
+                            tokens over the weekend.
                         </p>
-                    ) : (
-                        <div className="space-y-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-3">
-                            <p className="text-xs text-amber-200">
-                                Guests see a read-only view. Enter as admin to unlock scoring, the shop editor and the
-                                admin pages. No password needed in the demo.
+                    </div>
+
+                    {isAdmin ? (
+                        <div className="flex gap-2 rounded-lg border border-primary/40 bg-primary/10 p-3 text-sm text-slate-200">
+                            <ShieldCheck size={18} className="mt-0.5 shrink-0 text-primary"/>
+                            <p>
+                                You are the admin. Every page now has extra controls, and every{' '}
+                                <span className="font-semibold text-secondary">red</span> button is admin-only:
+                                scoring, editing, undoing, deleting. Break whatever you like, it all resets.
                             </p>
-                            <Button size="sm" onClick={enterAsAdmin} disabled={entering} className="w-full">
+                        </div>
+                    ) : (
+                        <div className="space-y-3 rounded-lg border border-secondary/40 bg-secondary/10 p-3">
+                            <p className="text-sm text-slate-200">
+                                Right now you see what the guests saw. As admin, every page gains extra controls, and
+                                every <span className="font-semibold text-secondary">red</span> button is admin-only:
+                                scoring, editing, undoing, deleting. No password needed, and it all resets.
+                            </p>
+                            <Button variant="secondary" onClick={enterAsAdmin} disabled={entering}
+                                    className="w-full cursor-pointer font-semibold">
                                 {entering ? 'Entering…' : 'Enter as admin'}
                             </Button>
                         </div>
                     )}
-                </div>
 
-                <ol className="space-y-2 px-4 pb-6">
-                    {stops.map((stop) => {
-                        const done = isVisited(stop, visited)
-                        const body = (
-                            <>
-                                <div className="flex items-center gap-2">
-                                    <span className={`flex size-5 shrink-0 items-center justify-center rounded-full border text-[10px] ${done ? 'border-emerald-400 bg-emerald-400/20 text-emerald-300' : 'border-slate-600 text-transparent'}`}>
-                                        <Check size={12}/>
-                                    </span>
-                                    <span className="text-sm font-medium">{stop.title}</span>
-                                    {stop.admin && (
-                                        <span className="rounded-full border border-amber-500/40 px-1.5 text-[10px] uppercase text-amber-300">admin</span>
+                    <div className="pt-1">
+                        <div className="mb-1 flex justify-between text-xs text-slate-400">
+                            <span>Explored</span>
+                            <span>{explored} of {tracked.length}</span>
+                        </div>
+                        <div className="h-1 overflow-hidden rounded-full bg-slate-800">
+                            <div className="h-full rounded-full bg-primary transition-all"
+                                 style={{width: `${(explored / tracked.length) * 100}%`}}/>
+                        </div>
+                    </div>
+
+                    <ol className="space-y-2">
+                        {stops.map((stop) => {
+                            const done = isDone(stop, visited)
+                            const body = (
+                                <>
+                                    <div className="flex items-center gap-2">
+                                        <span className={`flex size-5 shrink-0 items-center justify-center rounded-full border ${done ? 'border-primary bg-primary/20 text-primary' : 'border-slate-600 text-transparent'}`}>
+                                            <Check size={12}/>
+                                        </span>
+                                        <span className="text-sm font-semibold text-white">{stop.title}</span>
+                                        {stop.admin && (
+                                            <span className="rounded-full border border-secondary/50 px-1.5 text-[10px] font-medium uppercase text-secondary">admin</span>
+                                        )}
+                                    </div>
+                                    <div className="mt-1.5 ml-2.5 border-l-2 border-primary/60 pl-4 text-xs leading-relaxed text-slate-400">
+                                        {stop.description}
+                                    </div>
+                                </>
+                            )
+                            return (
+                                <li key={stop.title}>
+                                    {stop.href ? (
+                                        <Link href={stop.href} onClick={() => onOpenChange(false)}
+                                              className={`${card} block cursor-pointer transition-colors hover:border-primary/60`}>
+                                            {body}
+                                        </Link>
+                                    ) : (
+                                        <div className={card}>{body}</div>
                                     )}
-                                </div>
-                                <p className="mt-1 pl-7 text-xs text-slate-400">{stop.description}</p>
-                            </>
-                        )
-                        return (
-                            <li key={stop.title}>
-                                {stop.href ? (
-                                    <Link href={stop.href} onClick={() => onOpenChange(false)}
-                                          className="block rounded-md border border-slate-700/60 p-3 transition-colors hover:border-primary/60 hover:bg-primary/5">
-                                        {body}
-                                    </Link>
-                                ) : (
-                                    <div className="rounded-md border border-dashed border-slate-700/60 p-3">{body}</div>
-                                )}
-                            </li>
-                        )
-                    })}
-                </ol>
+                                </li>
+                            )
+                        })}
+                    </ol>
+                </div>
             </SheetContent>
         </Sheet>
     )

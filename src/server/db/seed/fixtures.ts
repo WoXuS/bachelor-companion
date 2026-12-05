@@ -40,6 +40,8 @@ export const virtualEggs = [
     {number: 8, label: 'Jajo dla przeglądających drabinkę przegranych', placementKey: 'losers'},
 ]
 
+export const demoTourEgg = {number: 9, label: 'Jajo dla zwiedzających z przewodnikiem', placementKey: 'feature-tour'}
+
 export const shopItems = [
     {key: 'give-shot', label: 'Każ komuś wypić shota', cost: 50, category: 'troll'},
     {key: 'swimming-goggles', label: 'Okulary do pływania przez 10 minut', cost: 100, category: 'troll'},
