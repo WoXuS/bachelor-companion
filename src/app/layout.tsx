@@ -14,7 +14,7 @@ const inter = Inter({
 })
 
 export const metadata: Metadata = {
-    title: 'Companion App',
+    title: 'Bachelor Companion',
     description: 'Aplikacja na kawalerski',
 }
 
