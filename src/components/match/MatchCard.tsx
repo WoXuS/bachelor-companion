@@ -181,8 +181,8 @@ export function MatchCard({
     const isFurthestB = pidB && furthestActiveMatchIdByParticipant?.[pidB] === match.id
 
     const canRevert = React.useMemo(
-        () => canRevertMatchLocal(tournament.matches, match.id),
-        [match.id, tournament.matches]
+        () => canEdit && canRevertMatchLocal(tournament.matches, match.id),
+        [canEdit, match.id, tournament.matches]
     )
 
     return (
