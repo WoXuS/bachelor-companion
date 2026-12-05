@@ -78,11 +78,13 @@ export default function EditSeedingDialog({
     const [slots, setSlots] = React.useState<SlotMap>(initialSlots)
     const [bench, setBench] = React.useState<TParticipant[]>(benchInitial)
 
-    React.useEffect(() => {
-        if (!open) return
-        setSlots(initialSlots)
-        setBench(benchInitial)
-    }, [open])
+    const onOpenChange = (next: boolean) => {
+        if (next) {
+            setSlots(initialSlots)
+            setBench(benchInitial)
+        }
+        setOpen(next)
+    }
 
     const onDragEnd = (result: DropResult) => {
         const {source, destination, draggableId} = result
@@ -156,7 +158,7 @@ export default function EditSeedingDialog({
     }
 
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogTrigger asChild>
                 <Button variant="secondary">Edycja rozstawienia (Runda 0)</Button>
             </DialogTrigger>
