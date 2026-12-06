@@ -16,6 +16,8 @@ export type LedgerEntry = {
     isDoubled?: boolean
 }
 
+export const undoRefusal = (name: string) => `Nie można cofnąć: saldo spadłoby poniżej zera (${name}).`
+
 export async function moveBalance(
     tx: Tx,
     participantId: string,
@@ -131,14 +133,12 @@ export function reverseMatchTransactions(matchId: string, tx?: Tx) {
             where: {id: {in: [...deltaByParticipant.keys()]}},
             select: {id: true, balance: true, name: true},
         })
-        const refusal = (name: string) => `Nie można cofnąć: saldo spadłoby poniżej zera (${name}).`
-
         for (const p of participants) {
-            if (p.balance + (deltaByParticipant.get(p.id) ?? 0) < 0) throw badRequest(refusal(p.name))
+            if (p.balance + (deltaByParticipant.get(p.id) ?? 0) < 0) throw badRequest(undoRefusal(p.name))
         }
 
         for (const [participantId, delta] of deltaByParticipant) {
-            if (delta !== 0) await moveBalance(db, participantId, delta, refusal)
+            if (delta !== 0) await moveBalance(db, participantId, delta, undoRefusal)
         }
 
         await db.transaction.deleteMany({where: {matchId}})
