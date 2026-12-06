@@ -1,8 +1,9 @@
 name: Reset demo data
 
+# By hand only. The hourly reset is a Cloudflare Worker (ops/demo-reset/): GitHub's scheduled
+# runs came every 4 to 8 hours, and GitHub switched the schedule off after 60 days without a
+# commit.
 on:
-  schedule:
-    - cron: '0 * * * *'
   workflow_dispatch:
 
 jobs:
