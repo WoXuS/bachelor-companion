@@ -482,6 +482,8 @@ function AdminShopControls() {
         onError: (e) => toast.error(errMsg(e)),
     })
 
+    const busyField = mutateCfg.isPending && mutateCfg.variables ? Object.keys(mutateCfg.variables)[0] : null
+
     const toggle = () => {
         if (!cfg) return
         mutateCfg.mutate({discountsEnabled: !cfg.discountsEnabled})
@@ -496,7 +498,8 @@ function AdminShopControls() {
         <div className="admin-border rounded-lg border bg-slate-900/50 p-3 shadow-sm">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div className="flex items-center gap-2">
-                    <Button size="sm" variant={cfg?.discountsEnabled ? 'admin-danger' : 'admin'} onClick={toggle}>
+                    <Button size="sm" variant={cfg?.discountsEnabled ? 'admin-danger' : 'admin'} onClick={toggle}
+                            loading={busyField === 'discountsEnabled'} disabled={mutateCfg.isPending}>
                         {cfg?.discountsEnabled ? 'Wyłącz zniżki' : 'Włącz zniżki'}
                     </Button>
                     <div className="text-xs text-slate-400">
@@ -515,7 +518,8 @@ function AdminShopControls() {
                         step={5}
                     />
                     <span className="text-sm text-slate-400">% zniżki (0–80)</span>
-                    <Button size="sm" onClick={savePercent}>Zapisz %</Button>
+                    <Button size="sm" onClick={savePercent} loading={busyField === 'discountPercent'}
+                            disabled={mutateCfg.isPending}>Zapisz %</Button>
                 </div>
             </div>
         </div>

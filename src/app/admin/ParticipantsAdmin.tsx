@@ -14,6 +14,8 @@ import {
 import {CustomLoader} from "@/components/ui/CustomLoader";
 import {fetchParticipants} from '@/hooks/queries'
 import {apiDelete, apiPost} from '@/lib/api-client'
+import {toast} from 'sonner'
+import {errMsg} from '@/lib/errors'
 
 type Participant = {
     id: string
@@ -37,11 +39,13 @@ export default function ParticipantsAdmin() {
     const save = useMutation({
         mutationFn: upsertParticipant,
         onSuccess: () => qc.invalidateQueries({ queryKey: ['participants'] }),
+        onError: (e) => toast.error(errMsg(e)),
     })
 
     const del = useMutation({
         mutationFn: removeParticipant,
         onSuccess: () => qc.invalidateQueries({ queryKey: ['participants'] }),
+        onError: (e) => toast.error(errMsg(e)),
     })
 
     if (isLoading) return <CustomLoader/>
@@ -49,7 +53,7 @@ export default function ParticipantsAdmin() {
     return (
         <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
             <div className="mb-4">
-                <AddEditDialog onSave={(d) => save.mutate(d)} />
+                <AddEditDialog onSave={(d) => save.mutateAsync(d)} />
             </div>
 
             <ul className="divide-y divide-white/10">
@@ -64,14 +68,15 @@ export default function ParticipantsAdmin() {
                         <div className="flex items-center gap-2">
                             <AddEditDialog
                                 participant={p}
-                                onSave={(d) => save.mutate({ id: p.id, ...d })}
+                                onSave={(d) => save.mutateAsync({ id: p.id, ...d })}
                             />
                             <Button
                                 variant="destructive"
                                 size="sm"
                                 onClick={() => del.mutate(p.id)}
+                                loading={del.isPending && del.variables === p.id}
                             >
-                                Usuń
+                                {del.isPending && del.variables === p.id ? 'Usuwanie…' : 'Usuń'}
                             </Button>
                         </div>
                     </li>
@@ -86,13 +91,15 @@ function AddEditDialog({
                            onSave,
                        }: {
     participant?: Participant
-    onSave: (d: Partial<Participant>) => void
+    onSave: (d: Partial<Participant>) => Promise<unknown>
 }) {
     const [open, setOpen] = useState(false)
+    const [busy, setBusy] = useState(false)
     const [name, setName] = useState(participant?.name ?? '')
     const [avatarUrl, setAvatarUrl] = useState(participant?.avatarUrl ?? '')
 
     function onOpenChange(v: boolean) {
+        if (busy) return
         setOpen(v)
         if (!v && !participant) {
             setName('')
@@ -125,12 +132,15 @@ function AddEditDialog({
                         placeholder="URL avatara (opcjonalnie)"
                     />
                     <Button
+                        loading={busy}
                         onClick={() => {
+                            setBusy(true)
                             onSave({ name, avatarUrl: avatarUrl || null })
-                            setOpen(false)
+                                .then(() => setOpen(false), () => {})
+                                .finally(() => setBusy(false))
                         }}
                     >
-                        Zapisz
+                        {busy ? 'Zapisywanie…' : 'Zapisz'}
                     </Button>
                 </div>
             </DialogContent>

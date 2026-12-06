@@ -186,7 +186,7 @@ export function EditDuelDialog({duelId}: { duelId: string }) {
                                     if (!duel.winnerId) saveBestOfMut.mutate(bo)
                                     else toast.error('Nie można zmienić BO po zakończeniu pojedynku')
                                 }}
-                                disabled={!!duel.winnerId}
+                                disabled={!!duel.winnerId || saveBestOfMut.isPending}
                             >
                                 <SelectTrigger><SelectValue/></SelectTrigger>
                                 <SelectContent>

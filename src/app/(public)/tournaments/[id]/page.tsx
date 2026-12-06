@@ -84,6 +84,7 @@ export default function TournamentDetailPage() {
     })
 
     const [tab, setTab] = React.useState<'WINNERS' | 'LOSERS'>('WINNERS')
+    const [creatingLosers, setCreatingLosers] = React.useState(false)
 
     const furthestActiveByParticipant = React.useMemo<Record<string, string>>(() => {
         return tournament
@@ -117,16 +118,19 @@ export default function TournamentDetailPage() {
                         <Button
                             variant="admin"
                             className="admin-control"
+                            loading={creatingLosers}
                             onClick={() => {
+                                setCreatingLosers(true)
                                 createConsolation(tournament.id)
                                     .then(() => {
                                         toast.success('Wygenerowano drabinkę przegranych')
-                                        qc.invalidateQueries({queryKey: ['tournament', id]})
+                                        return qc.invalidateQueries({queryKey: ['tournament', id]})
                                     })
                                     .catch((e) => toast.error(e.message))
+                                    .finally(() => setCreatingLosers(false))
                             }}
                         >
-                            Generuj drabinkę przegranych
+                            {creatingLosers ? 'Generowanie drabinki…' : 'Generuj drabinkę przegranych'}
                         </Button>
                     )}
 

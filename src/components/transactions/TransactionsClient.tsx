@@ -191,8 +191,10 @@ export default function TransactionsClient({
                                                 : revertMut.mutate(t.id)
                                         }
                                         title={wouldBeNegative ? 'Cofnięcie obniżyłoby saldo poniżej zera' : 'Cofnij transakcję'}
+                                        loading={revertMut.isPending && revertMut.variables === t.id}
+                                        disabled={deleteMut.isPending && deleteMut.variables === t.id}
                                     >
-                                        <RefreshCw className={`${revertMut.isPending ? 'animate-spin' : ''}`}/>
+                                        <RefreshCw/>
                                     </Button>)}
                                     <Button
                                         variant={wouldBeNegative ? 'outline' : 'admin-danger'}
@@ -204,8 +206,10 @@ export default function TransactionsClient({
                                                 : deleteMut.mutate(t.id)
                                         }
                                         title={wouldBeNegative ? 'Usunięcie obniżyłoby saldo poniżej zera' : 'Usuń transakcję'}
+                                        loading={deleteMut.isPending && deleteMut.variables === t.id}
+                                        disabled={revertMut.isPending && revertMut.variables === t.id}
                                     >
-                                        <Trash2 className={`${deleteMut.isPending ? 'animate-bounce' : ''}`}/>
+                                        <Trash2/>
                                     </Button>
                                 </div>
                             )}
