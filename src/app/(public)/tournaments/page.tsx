@@ -92,8 +92,10 @@ function TournamentsView() {
                 <h1 className="text-2xl font-bold">Turnieje</h1>
                 <div className="flex gap-2">
                     {isAdmin && tab === 'tournaments' &&
-                        <NewTournamentDialog onCreate={(p) => createTournamentMut.mutate(p)}/>}
-                    {isAdmin && tab === 'duels' && <NewDuelDialog onCreate={(p) => createDuelMut.mutate(p)}/>}
+                        <NewTournamentDialog onCreate={(p) => createTournamentMut.mutateAsync(p)}
+                                             pending={createTournamentMut.isPending}/>}
+                    {isAdmin && tab === 'duels' && <NewDuelDialog onCreate={(p) => createDuelMut.mutateAsync(p)}
+                                                                   pending={createDuelMut.isPending}/>}
                 </div>
             </div>
 

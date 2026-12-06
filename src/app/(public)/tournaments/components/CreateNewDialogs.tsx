@@ -12,7 +12,10 @@ import {CreateTournamentPayload} from "@/types/api";
 import {fetchParticipants} from '@/hooks/queries'
 
 
-export function NewTournamentDialog({onCreate}: { onCreate: (payload: CreateTournamentPayload) => void }) {
+export function NewTournamentDialog({onCreate, pending}: {
+    onCreate: (payload: CreateTournamentPayload) => Promise<unknown>
+    pending: boolean
+}) {
     const [open, setOpen] = useState(false)
     const [type, setType] = useState<TournamentType>(TournamentType.SOLO)
     const [title, setTitle] = useState('')
@@ -31,7 +34,7 @@ export function NewTournamentDialog({onCreate}: { onCreate: (payload: CreateTour
     const hasOverlap = (a: string[], b: string[]) => a.some(id => b.includes(id))
 
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={open} onOpenChange={(next) => !pending && setOpen(next)}>
             <DialogTrigger asChild><Button variant="admin" className="admin-control">+ Nowy</Button></DialogTrigger>
             <DialogContent className="max-h-[80vh] overflow-y-auto">
                 <DialogHeader><DialogTitle>Nowy turniej</DialogTitle></DialogHeader>
@@ -97,20 +100,19 @@ export function NewTournamentDialog({onCreate}: { onCreate: (payload: CreateTour
                         </>
                     )}
 
-                    <Button onClick={() => {
+                    <Button loading={pending} onClick={async () => {
                         if (!title.trim()) return toast.error('Podaj tytuł')
 
                         if (type === TournamentType.SOLO) {
                             if (participantIds.length < 2) return toast.error('Wybierz co najmniej 2 uczestników')
-                            onCreate({
+                            await onCreate({
                                 type: TournamentType.SOLO,
                                 title,
                                 mainPrize,
                                 matchWinPrize,
                                 consolationPrize,
                                 participantIds
-                            })
-                            setOpen(false);
+                            }).then(() => setOpen(false), () => {})
                             return
                         }
 
@@ -118,7 +120,7 @@ export function NewTournamentDialog({onCreate}: { onCreate: (payload: CreateTour
                         if (!teamA.memberIds.length || !teamB.memberIds.length) return toast.error('Każdy zespół musi mieć co najmniej jednego członka')
                         if (hasOverlap(teamA.memberIds, teamB.memberIds)) return toast.error('Ten sam uczestnik nie może być w obu zespołach')
 
-                        onCreate({
+                        await onCreate({
                             type: TournamentType.TEAM,
                             title,
                             mainPrize,
@@ -126,17 +128,19 @@ export function NewTournamentDialog({onCreate}: { onCreate: (payload: CreateTour
                             consolationPrize,
                             teamA,
                             teamB
-                        })
-                        setOpen(false)
-                    }}>Utwórz</Button>
+                        }).then(() => setOpen(false), () => {})
+                    }}>
+                        {pending ? (type === TournamentType.SOLO ? 'Tworzenie drabinki…' : 'Tworzenie turnieju…') : 'Utwórz'}
+                    </Button>
                 </div>
             </DialogContent>
         </Dialog>
     )
 }
 
-export function NewDuelDialog({onCreate}: {
-    onCreate: (p: { title: string; stake: number; playerAId: string; playerBId: string }) => void
+export function NewDuelDialog({onCreate, pending}: {
+    onCreate: (p: { title: string; stake: number; playerAId: string; playerBId: string }) => Promise<unknown>
+    pending: boolean
 }) {
     const [open, setOpen] = useState(false)
     const [title, setTitle] = useState('')
@@ -148,7 +152,7 @@ export function NewDuelDialog({onCreate}: {
     const options = useMemo(() => participantList.map(p => ({value: p.id, label: p.name})), [participantList])
 
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={open} onOpenChange={(next) => !pending && setOpen(next)}>
             <DialogTrigger asChild><Button variant="admin" className="admin-control">+ Nowy 1v1</Button></DialogTrigger>
             <DialogContent>
                 <DialogHeader><DialogTitle>Nowy pojedynek 1v1</DialogTitle></DialogHeader>
@@ -171,13 +175,12 @@ export function NewDuelDialog({onCreate}: {
                                                                      value={o.value}>{o.label}</SelectItem>)}</SelectContent>
                     </Select>
 
-                    <Button onClick={() => {
+                    <Button loading={pending} onClick={async () => {
                         if (!title.trim()) return toast.error('Podaj tytuł')
                         if (!playerAId || !playerBId) return toast.error('Wybierz obu graczy')
                         if (playerAId === playerBId) return toast.error('Inny gracz po obu stronach')
-                        onCreate({title, stake, playerAId, playerBId});
-                        setOpen(false)
-                    }}>Utwórz</Button>
+                        await onCreate({title, stake, playerAId, playerBId}).then(() => setOpen(false), () => {})
+                    }}>{pending ? 'Tworzenie pojedynku…' : 'Utwórz'}</Button>
                 </div>
             </DialogContent>
         </Dialog>
