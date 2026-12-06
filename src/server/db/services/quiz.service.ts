@@ -1,5 +1,6 @@
 import {prisma} from '@/server/db/prisma'
 import {Prisma} from "@prisma/client"
+import {applyLedgerEntry} from './economy.service'
 
 const GROOM_POINTS = 20
 const AUDIENCE_POINTS = 40
@@ -46,23 +47,11 @@ export async function undoLastGroom() {
         if (last.groomCorrect) {
             const cfg = await tx.shopConfig.findUnique({where: {id: 'singleton'}})
             if (cfg?.groomParticipantId) {
-                const p = await tx.participant.findUnique({
-                    where: {id: cfg.groomParticipantId},
-                    select: {balance: true}
+                await applyLedgerEntry(tx, {
+                    participantId: cfg.groomParticipantId,
+                    amount: -GROOM_POINTS,
+                    reason: `COFNIĘCIE - Pytanie do pana młodego #${last.number}`,
                 })
-                if (!p) throw new Error('Groom not found')
-                const next = p.balance - GROOM_POINTS
-                if (next < 0) throw new Error('Saldo nie może spaść poniżej zera (cofanie)')
-
-                await tx.transaction.create({
-                    data: {
-                        participantId: cfg.groomParticipantId,
-                        amount: -GROOM_POINTS,
-                        reason: `COFNIĘCIE - Pytanie do pana młodego #${last.number}`,
-                        balanceAfter: next,
-                    },
-                })
-                await tx.participant.update({where: {id: cfg.groomParticipantId}, data: {balance: next}})
             }
         }
 
@@ -85,20 +74,11 @@ export async function undoLastAudience() {
             data: {answeredAt: null, awardedParticipantId: null},
         })
 
-        const p = await tx.participant.findUnique({where: {id: winnerId}, select: {balance: true}})
-        if (!p) throw new Error('Participant not found')
-        const next = p.balance - AUDIENCE_POINTS
-        if (next < 0) throw new Error('Saldo nie może spaść poniżej zera (cofanie)')
-
-        await tx.transaction.create({
-            data: {
-                participantId: winnerId,
-                amount: -AUDIENCE_POINTS,
-                reason: `COFNIĘCIE - Pytanie do publiki #${last.number}`,
-                balanceAfter: next,
-            },
+        await applyLedgerEntry(tx, {
+            participantId: winnerId,
+            amount: -AUDIENCE_POINTS,
+            reason: `COFNIĘCIE - Pytanie do publiki #${last.number}`,
         })
-        await tx.participant.update({where: {id: winnerId}, data: {balance: next}})
 
         return {undoneQuestionNumber: last.number, participantId: winnerId}
     })
@@ -175,18 +155,11 @@ export async function markGroom(questionId: string, correct: boolean) {
         })
 
         if (correct && cfg?.groomParticipantId) {
-            const p = await tx.participant.findUnique({where: {id: cfg.groomParticipantId}, select: {balance: true}})
-            if (!p) throw new Error('Groom not found')
-            const next = p.balance + GROOM_POINTS
-            await tx.transaction.create({
-                data: {
-                    participantId: cfg.groomParticipantId,
-                    amount: GROOM_POINTS,
-                    reason: `Pytanie do pana młodego #${q.number} - poprawna odpowiedź`,
-                    balanceAfter: next,
-                },
+            await applyLedgerEntry(tx, {
+                participantId: cfg.groomParticipantId,
+                amount: GROOM_POINTS,
+                reason: `Pytanie do pana młodego #${q.number} - poprawna odpowiedź`,
             })
-            await tx.participant.update({where: {id: cfg.groomParticipantId}, data: {balance: next}})
         }
 
         return true
@@ -204,18 +177,11 @@ export async function awardAudience(questionId: string, participantId: string) {
             data: {answeredAt: new Date(), awardedParticipantId: participantId},
         })
 
-        const p = await tx.participant.findUnique({where: {id: participantId}, select: {balance: true}})
-        if (!p) throw new Error('Participant not found')
-        const next = p.balance + AUDIENCE_POINTS
-        await tx.transaction.create({
-            data: {
-                participantId,
-                amount: AUDIENCE_POINTS,
-                reason: `Pytanie do publiki #${q.number} - poprawna odpowiedź`,
-                balanceAfter: next,
-            },
+        await applyLedgerEntry(tx, {
+            participantId,
+            amount: AUDIENCE_POINTS,
+            reason: `Pytanie do publiki #${q.number} - poprawna odpowiedź`,
         })
-        await tx.participant.update({where: {id: participantId}, data: {balance: next}})
 
         return true
     })
@@ -270,21 +236,13 @@ async function computeAudienceWinners(
 
     if (grant) {
         for (const w of winners) {
-            const p = await tx.participant.findUnique({
-                where: {id: w.participantId},
-                select: {balance: true, name: true},
+            const exists = await tx.participant.findUnique({where: {id: w.participantId}, select: {id: true}})
+            if (!exists) continue
+            await applyLedgerEntry(tx, {
+                participantId: w.participantId,
+                amount: AUDIENCE_BONUS,
+                reason: `Najwięcej poprawnych odpowiedzi w quizie publiki (${w.correct}) - bonus`,
             })
-            if (!p) continue
-            const next = p.balance + AUDIENCE_BONUS
-            await tx.transaction.create({
-                data: {
-                    participantId: w.participantId,
-                    amount: AUDIENCE_BONUS,
-                    reason: `Najwięcej poprawnych odpowiedzi w quizie publiki (${w.correct}) - bonus`,
-                    balanceAfter: next,
-                },
-            })
-            await tx.participant.update({where: {id: w.participantId}, data: {balance: next}})
         }
     }
 
