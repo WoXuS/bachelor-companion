@@ -75,7 +75,7 @@ export default function EasterEggByCodePage() {
                     </p>
 
                     <div className="flex flex-col sm:flex-row gap-2 items-start sm:items-center">
-                        <Select onValueChange={setSelected} value={selected || undefined}>
+                        <Select onValueChange={setSelected} value={selected || undefined} disabled={claimMut.isPending}>
                             <SelectTrigger className="w-64">
                                 <SelectValue placeholder="Wybierz uczestnika"/>
                             </SelectTrigger>
@@ -88,9 +88,10 @@ export default function EasterEggByCodePage() {
 
                         <Button
                             onClick={() => selected && claimMut.mutate()}
-                            disabled={!selected || claimMut.isPending}
+                            disabled={!selected}
+                            loading={claimMut.isPending}
                         >
-                            {claimMut.isPending ? 'Przyznawanie…' : 'Odbierz punkty'}
+                            {claimMut.isPending ? 'Przyznawanie punktów…' : 'Odbierz punkty'}
                         </Button>
                     </div>
 

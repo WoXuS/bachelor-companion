@@ -123,7 +123,7 @@ function ActiveVirtualEggButtonInner({
     })
 
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={open} onOpenChange={(next) => !claimMut.isPending && setOpen(next)}>
             <DialogTrigger asChild>
                 <Image src={imgSrc} width={size} height={size} alt={ariaLabel} className={cn('cursor-pointer', className)} />
             </DialogTrigger>
@@ -149,9 +149,9 @@ function ActiveVirtualEggButtonInner({
                             Wartość: <strong className="text-primary">50 żetonów</strong>. Wybierz poniżej kim jesteś aby odebrać swoje punkty.
                         </p>
 
-                        <div className="flex items-center gap-2">
-                            <Select onValueChange={setSelected} value={selected || undefined}>
-                                <SelectTrigger>
+                        <div className="flex flex-col gap-2">
+                            <Select onValueChange={setSelected} value={selected || undefined} disabled={claimMut.isPending}>
+                                <SelectTrigger className="w-full">
                                     <SelectValue placeholder="Wybierz" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -160,8 +160,9 @@ function ActiveVirtualEggButtonInner({
                                     ))}
                                 </SelectContent>
                             </Select>
-                            <Button onClick={() => selected && claimMut.mutate()} disabled={!selected || claimMut.isPending}>
-                                Odbierz punkty
+                            <Button onClick={() => selected && claimMut.mutate()} disabled={!selected}
+                                    loading={claimMut.isPending} className="w-full">
+                                {claimMut.isPending ? 'Przyznawanie punktów…' : 'Odbierz punkty'}
                             </Button>
                         </div>
                         {egg?.counts && (
