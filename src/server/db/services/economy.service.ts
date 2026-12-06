@@ -77,7 +77,7 @@ export async function revertTransaction(id: string, tx?: Tx) {
     try {
         return await withTx(async (tx) => {
             const {original, balanceAfter} = await rollBack(tx, id, (o) => {
-                if (o.revertsId) throw badRequest('Nie można cofnąć cofnięcia')
+                if (o.revertsId || o.reason.startsWith('REVERT: ')) throw badRequest('Nie można cofnąć cofnięcia')
                 if (o.revertedBy) throw alreadyReverted()
             })
 

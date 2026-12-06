@@ -122,6 +122,14 @@ describe('revertTransaction', () => {
         expect(balances.p1).toBe(20)
     })
 
+    it('refuses to revert a revert written before reverts were linked', async () => {
+        const legacy: Row = {id: 't5', participantId: 'p1', amount: 40, reason: 'REVERT: Zakup', revertsId: null}
+        const {tx, created} = fakeTx({p1: 100}, [legacy])
+
+        await expect(revertTransaction('t5', tx)).rejects.toThrow('Nie można cofnąć cofnięcia')
+        expect(created).toEqual([])
+    })
+
     it('keeps both of two interleaved reverts on one participant', async () => {
         const a: Row = {id: 'a', participantId: 'p1', amount: -10, reason: 'A', revertsId: null}
         const b: Row = {id: 'b', participantId: 'p1', amount: -20, reason: 'B', revertsId: null}
