@@ -12,7 +12,8 @@ export default async function AdminPage() {
 
     return (
         <div className="max-w-3xl mx-auto p-6 space-y-8 pt-20">
-            <div className="flex gap-2">
+            <h1 className="text-2xl font-bold">Panel admina</h1>
+            <div className="flex flex-wrap gap-2">
                 <Button asChild>
                     <Link href="/admin/questions/groom">Pytania do Antoniego</Link>
                 </Button>
