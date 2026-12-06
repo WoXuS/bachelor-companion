@@ -1,6 +1,6 @@
 import {prisma} from '@/server/db/prisma'
 import {Prisma} from "@prisma/client"
-import {AppError, badRequest, notFound} from '@/lib/errors'
+import {AppError, badRequest, conflict, notFound} from '@/lib/errors'
 import {type Tx, withTx} from '../transaction'
 import {applyLedgerEntry, type LedgerEntry, undoRefusal} from './economy.service'
 
@@ -153,14 +153,14 @@ export async function getNextQuestion(kind: 'GROOM' | 'AUDIENCE') {
     }
 }
 
-export async function markGroom(questionId: string, correct: boolean) {
-    return prisma.$transaction(async (tx) => {
+export async function markGroom(questionId: string, correct: boolean, outerTx?: Tx) {
+    return withTx(async (tx) => {
         const [cfg, q] = await Promise.all([
             tx.shopConfig.findUnique({where: {id: 'singleton'}}),
             tx.quizQuestion.findUnique({where: {id: questionId}}),
         ])
-        if (!q || q.kind !== 'GROOM' || !q.active) throw new Error('Nieprawidłowe pytanie')
-        if (q.answeredAt) throw new Error('Pytanie już ocenione')
+        if (!q || q.kind !== 'GROOM' || !q.active) throw badRequest('Nieprawidłowe pytanie')
+        if (q.answeredAt) throw conflict('Pytanie już ocenione')
 
         await tx.quizQuestion.update({
             where: {id: q.id},
@@ -176,14 +176,14 @@ export async function markGroom(questionId: string, correct: boolean) {
         }
 
         return true
-    })
+    }, outerTx)
 }
 
-export async function awardAudience(questionId: string, participantId: string) {
-    return prisma.$transaction(async (tx) => {
+export async function awardAudience(questionId: string, participantId: string, outerTx?: Tx) {
+    return withTx(async (tx) => {
         const q = await tx.quizQuestion.findUnique({where: {id: questionId}})
-        if (!q || q.kind !== 'AUDIENCE' || !q.active) throw new Error('Nieprawidłowe pytanie')
-        if (q.answeredAt || q.awardedParticipantId) throw new Error('Pytanie już rozliczone')
+        if (!q || q.kind !== 'AUDIENCE' || !q.active) throw badRequest('Nieprawidłowe pytanie')
+        if (q.answeredAt || q.awardedParticipantId) throw conflict('Pytanie już rozliczone')
 
         await tx.quizQuestion.update({
             where: {id: q.id},
@@ -197,11 +197,11 @@ export async function awardAudience(questionId: string, participantId: string) {
         })
 
         return true
-    })
+    }, outerTx)
 }
 
-export async function finalizeAudienceBonus() {
-    return prisma.$transaction(async (tx) => {
+export async function finalizeAudienceBonus(outerTx?: Tx) {
+    return withTx(async (tx) => {
         const meta = await tx.quizMeta.findUnique({where: {id: 'singleton'}})
         if (meta?.audienceBonusGranted) {
             return computeAudienceWinners(tx, false)
@@ -212,7 +212,7 @@ export async function finalizeAudienceBonus() {
             tx.quizQuestion.count({where: {kind: 'AUDIENCE', active: true, answeredAt: {not: null}}}),
         ])
         if (total === 0 || answered < total) {
-            throw new Error('Nie wszystkie pytania do publiki zostały jeszcze rozliczone')
+            throw badRequest('Nie wszystkie pytania do publiki zostały jeszcze rozliczone')
         }
 
         const winners = await computeAudienceWinners(tx, true)
@@ -222,7 +222,7 @@ export async function finalizeAudienceBonus() {
             create: {id: 'singleton', audienceBonusGranted: true},
         })
         return winners
-    })
+    }, outerTx)
 }
 
 async function computeAudienceWinners(

@@ -2,7 +2,7 @@ import {describe, expect, it, vi} from 'vitest'
 import {Prisma} from '@prisma/client'
 import type {Tx} from '../transaction'
 import {AppError} from '@/lib/errors'
-import {applyQuizUndo, undoLastAudience, undoLastGroom} from './quiz.service'
+import {applyQuizUndo, awardAudience, finalizeAudienceBonus, markGroom, undoLastAudience, undoLastGroom} from './quiz.service'
 
 function fakeTx(balances: Record<string, number>, names: Record<string, string>) {
     const created: unknown[] = []
@@ -79,6 +79,48 @@ describe('undo with nothing to undo', () => {
             expect(tx.quizQuestion.update).not.toHaveBeenCalled()
             expect(tx.transaction.create).not.toHaveBeenCalled()
             expect(tx.participant.update).not.toHaveBeenCalled()
+        })
+    }
+})
+
+describe('scoring a quiz question that cannot be scored', () => {
+    const question = (over: Record<string, unknown>) => ({id: 'q1', number: 3, active: true, answeredAt: null, awardedParticipantId: null, ...over})
+    const txWith = (q: unknown, counts: [number, number] = [0, 0]) => ({
+        shopConfig: {findUnique: vi.fn(async () => null)},
+        quizMeta: {findUnique: vi.fn(async () => null), upsert: vi.fn()},
+        quizQuestion: {
+            findUnique: vi.fn(async () => q),
+            update: vi.fn(),
+            count: vi.fn().mockResolvedValueOnce(counts[0]).mockResolvedValueOnce(counts[1]),
+        },
+        participant: {update: vi.fn()},
+        transaction: {create: vi.fn()},
+    }) as unknown as Tx
+
+    const refusal = async (run: Promise<unknown>) => run.then(() => null, (e: unknown) => e)
+
+    const cases: Array<[string, () => Promise<unknown>, Tx, number, string]> = []
+    const missing = txWith(null)
+    cases.push(['marking a groom question that does not exist', () => markGroom('q1', true, missing), missing, 400, 'Nieprawidłowe pytanie'])
+    const answeredGroom = txWith(question({kind: 'GROOM', answeredAt: new Date()}))
+    cases.push(['marking a groom question twice', () => markGroom('q1', true, answeredGroom), answeredGroom, 409, 'Pytanie już ocenione'])
+    const wrongKind = txWith(question({kind: 'GROOM'}))
+    cases.push(['awarding a groom question to the audience', () => awardAudience('q1', 'p1', wrongKind), wrongKind, 400, 'Nieprawidłowe pytanie'])
+    const awarded = txWith(question({kind: 'AUDIENCE', answeredAt: new Date(), awardedParticipantId: 'p2'}))
+    cases.push(['awarding an audience question twice', () => awardAudience('q1', 'p1', awarded), awarded, 409, 'Pytanie już rozliczone'])
+    const unfinished = txWith(null, [5, 3])
+    cases.push(['granting the audience bonus before every question is scored', () => finalizeAudienceBonus(unfinished), unfinished, 400, 'Nie wszystkie pytania do publiki zostały jeszcze rozliczone'])
+
+    for (const [name, run, caseTx, status, message] of cases) {
+        it(`answers ${name} with a ${status} and the reason, writing nothing`, async () => {
+            const error = await refusal(run())
+
+            expect(error).toBeInstanceOf(AppError)
+            expect(error).toMatchObject({status, message})
+            expect(caseTx.quizQuestion.update).not.toHaveBeenCalled()
+            expect(caseTx.transaction.create).not.toHaveBeenCalled()
+            expect(caseTx.participant.update).not.toHaveBeenCalled()
+            expect(caseTx.quizMeta.upsert).not.toHaveBeenCalled()
         })
     }
 })
