@@ -1,7 +1,8 @@
 import {describe, expect, it, vi} from 'vitest'
 import {Prisma} from '@prisma/client'
 import type {Tx} from '../transaction'
-import {applyQuizUndo} from './quiz.service'
+import {AppError} from '@/lib/errors'
+import {applyQuizUndo, undoLastAudience, undoLastGroom} from './quiz.service'
 
 function fakeTx(balances: Record<string, number>, names: Record<string, string>) {
     const created: unknown[] = []
@@ -58,4 +59,26 @@ describe('applyQuizUndo', () => {
             applyQuizUndo(tx, {participantId: 'ghost', amount: -40, reason: 'x'}),
         ).rejects.toThrow('Nie znaleziono uczestnika')
     })
+})
+
+describe('undo with nothing to undo', () => {
+    const emptyTx = () => ({
+        quizQuestion: {findFirst: vi.fn(async () => null), update: vi.fn()},
+        participant: {update: vi.fn()},
+        transaction: {create: vi.fn()},
+    }) as unknown as Tx
+
+    for (const [name, undo] of [['groom', undoLastGroom], ['audience', undoLastAudience]] as const) {
+        it(`answers the ${name} undo with a 400 and the reason, writing nothing`, async () => {
+            const tx = emptyTx()
+
+            const error = await undo(tx).catch((e: unknown) => e)
+
+            expect(error).toBeInstanceOf(AppError)
+            expect(error).toMatchObject({status: 400, message: 'Brak odpowiedzi do cofnięcia'})
+            expect(tx.quizQuestion.update).not.toHaveBeenCalled()
+            expect(tx.transaction.create).not.toHaveBeenCalled()
+            expect(tx.participant.update).not.toHaveBeenCalled()
+        })
+    }
 })

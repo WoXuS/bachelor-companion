@@ -1,7 +1,7 @@
 import {prisma} from '@/server/db/prisma'
 import {Prisma} from "@prisma/client"
 import {AppError, badRequest, notFound} from '@/lib/errors'
-import type {Tx} from '../transaction'
+import {type Tx, withTx} from '../transaction'
 import {applyLedgerEntry, type LedgerEntry, undoRefusal} from './economy.service'
 
 const GROOM_POINTS = 20
@@ -44,13 +44,13 @@ export async function getGroomStats() {
     }
 }
 
-export async function undoLastGroom() {
-    return prisma.$transaction(async (tx) => {
+export async function undoLastGroom(outerTx?: Tx) {
+    return withTx(async (tx) => {
         const last = await tx.quizQuestion.findFirst({
             where: {kind: 'GROOM', active: true, answeredAt: {not: null}},
             orderBy: [{answeredAt: 'desc'}, {number: 'desc'}],
         })
-        if (!last) throw new Error('Brak odpowiedzi do cofnięcia')
+        if (!last) throw badRequest('Brak odpowiedzi do cofnięcia')
 
         await tx.quizQuestion.update({
             where: {id: last.id},
@@ -69,16 +69,16 @@ export async function undoLastGroom() {
         }
 
         return {undoneQuestionNumber: last.number}
-    })
+    }, outerTx)
 }
 
-export async function undoLastAudience() {
-    return prisma.$transaction(async (tx) => {
+export async function undoLastAudience(outerTx?: Tx) {
+    return withTx(async (tx) => {
         const last = await tx.quizQuestion.findFirst({
             where: {kind: 'AUDIENCE', active: true, answeredAt: {not: null}, awardedParticipantId: {not: null}},
             orderBy: [{answeredAt: 'desc'}, {number: 'desc'}],
         })
-        if (!last) throw new Error('Brak odpowiedzi do cofnięcia')
+        if (!last) throw badRequest('Brak odpowiedzi do cofnięcia')
 
         const winnerId = last.awardedParticipantId!
 
@@ -94,7 +94,7 @@ export async function undoLastAudience() {
         })
 
         return {undoneQuestionNumber: last.number, participantId: winnerId}
-    })
+    }, outerTx)
 }
 
 export async function getAudienceStandings() {
