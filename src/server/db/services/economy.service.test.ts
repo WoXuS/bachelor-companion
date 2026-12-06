@@ -1,7 +1,7 @@
 import {describe, expect, it, vi} from 'vitest'
 import {Prisma} from '@prisma/client'
 import type {Tx} from '../transaction'
-import {applyLedgerEntry, reverseMatchTransactions} from './economy.service'
+import {applyLedgerEntry, reverseMatchTransactions, transferBetween} from './economy.service'
 
 type LedgerRow = {participantId: string; amount: number}
 
@@ -137,6 +137,22 @@ describe('applyLedgerEntry', () => {
     })
 })
 
+const sqlOf = (call: unknown[]) => (call[0] as string[]).join('?')
+
+describe('transferBetween', () => {
+    it('locks both participants in id order before moving money, so opposite transfers cannot deadlock', async () => {
+        const {tx, balances} = fakeTx({b: 100, a: 100})
+
+        await transferBetween({fromId: 'b', toId: 'a', amount: 30, reasonTo: 'Przelew'}, tx)
+
+        const lock = vi.mocked(tx.$queryRaw).mock
+        expect(sqlOf(lock.calls[0])).toMatch(/FROM "Participant" WHERE id IN \(\?\) ORDER BY id FOR UPDATE/)
+        expect(lock.calls[0][1]).toMatchObject({values: ['b', 'a']})
+        expect(lock.invocationCallOrder[0]).toBeLessThan(vi.mocked(tx.participant.update).mock.invocationCallOrder[0])
+        expect(balances).toEqual({a: 130, b: 70})
+    })
+})
+
 describe('reverseMatchTransactions', () => {
     it('gives back what the match paid out', async () => {
         const {tx, updates, deleted, balances} = fakeTx({p1: 150, p2: 90}, [
@@ -201,6 +217,17 @@ describe('reverseMatchTransactions', () => {
         expect(vi.mocked(tx.$queryRaw).mock.invocationCallOrder[0]).toBeLessThan(
             vi.mocked(tx.participant.update).mock.invocationCallOrder[0],
         )
+    })
+
+    it('locks the participants it pays back in id order, after the match rows', async () => {
+        const {tx} = fakeTx({p2: 150, p1: 150}, [{participantId: 'p2', amount: 50}, {participantId: 'p1', amount: 50}])
+
+        await reverseMatchTransactions('m1', tx)
+
+        const calls = vi.mocked(tx.$queryRaw).mock
+        expect(sqlOf(calls.calls[1])).toMatch(/FROM "Participant" WHERE id IN \(\?\) ORDER BY id FOR UPDATE/)
+        expect(calls.calls[1][1]).toMatchObject({values: ['p2', 'p1']})
+        expect(calls.invocationCallOrder[1]).toBeLessThan(vi.mocked(tx.participant.update).mock.invocationCallOrder[0])
     })
 
     it('names the participant, not their id, when it refuses', async () => {

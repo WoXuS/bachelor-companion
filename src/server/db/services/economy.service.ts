@@ -39,6 +39,11 @@ export async function moveBalance(
     }
 }
 
+export async function lockParticipantsInOrder(tx: Tx, participantIds: string[]) {
+    if (participantIds.length === 0) return
+    await tx.$queryRaw`SELECT id FROM "Participant" WHERE id IN (${Prisma.join(participantIds)}) ORDER BY id FOR UPDATE`
+}
+
 export async function applyLedgerEntry(tx: Tx, entry: LedgerEntry) {
     const balanceAfter = await moveBalance(tx, entry.participantId, entry.amount, () => 'Niewystarczające środki')
 
@@ -129,6 +134,7 @@ export function reverseMatchTransactions(matchId: string, tx?: Tx) {
             )
         }
 
+        await lockParticipantsInOrder(db, [...deltaByParticipant.keys()])
         const participants = await db.participant.findMany({
             where: {id: {in: [...deltaByParticipant.keys()]}},
             select: {id: true, balance: true, name: true},
@@ -207,6 +213,7 @@ export function transferBetween(
     if (amount <= 0) throw badRequest('Kwota musi być większa od zera')
 
     return withTx(async (db) => {
+        await lockParticipantsInOrder(db, [fromId, toId])
         const prefix = matchId ? '' : 'TRANSAKCJA: '
         const txOut = await applyLedgerEntry(db, {
             participantId: fromId,
