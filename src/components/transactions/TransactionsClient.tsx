@@ -136,7 +136,7 @@ export default function TransactionsClient({
                 {txs.length ? txs.map((t) => {
                     const predicted = t.participant.balance - t.amount
                     const wouldBeNegative = predicted < 0
-                    const isRevert = t.reason.includes('REVERT')
+                    const isRevert = !!t.revertsId || t.reason.startsWith('REVERT')
                     return (
                         <li key={t.id} className="flex justify-between items-stretch py-3">
                             <div className="flex flex-col gap-2">
@@ -179,7 +179,10 @@ export default function TransactionsClient({
                                     )}
                                 </div>
                             </div>
-                            {isAdmin && (
+                            {t.revertedBy && (
+                                <span className="self-center px-2 text-xs text-gray-400">cofnięta</span>
+                            )}
+                            {isAdmin && !t.revertedBy && (
                                 <div className="flex items-stretch">
                                     {!isRevert && (<Button
                                         variant={wouldBeNegative ? 'outline' : 'admin'}

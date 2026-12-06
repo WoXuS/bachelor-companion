@@ -9,4 +9,6 @@ export type TransactionDto = {
     balanceAfter?: number
     counterparty?: { id: string; name: string } | null
     isDoubled?: boolean | false
+    revertsId?: string | null
+    revertedBy?: { id: string } | null
 }
