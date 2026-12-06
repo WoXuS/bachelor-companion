@@ -12,7 +12,7 @@ import VirtualEggButton from "@/components/easter-egg/VirtualEggButton";
 
 export function Podium({top3, onSubmitAction, isAdmin}: {
     top3: ParticipantDto[]
-    onSubmitAction: (payload: { id: string; amount: number; reason: string }) => void
+    onSubmitAction: (payload: { id: string; amount: number; reason: string }) => Promise<unknown>
     isAdmin: boolean
 }) {
     const [first, second, third] = [top3[0], top3[1], top3[2]].filter(Boolean)
@@ -40,7 +40,7 @@ function PodiumColumn({
                       }: {
     place: 1 | 2 | 3
     p: ParticipantDto
-    onSubmitAction: (payload: { id: string; amount: number; reason: string }) => void
+    onSubmitAction: (payload: { id: string; amount: number; reason: string }) => Promise<unknown>
     heightClass?: string
     isAdmin: boolean
 }) {
@@ -107,13 +107,22 @@ function AddPointsDialog({
                              onSubmitAction,
                          }: {
     participantId: string
-    onSubmitAction: (payload: { id: string; amount: number; reason: string }) => void
+    onSubmitAction: (payload: { id: string; amount: number; reason: string }) => Promise<unknown>
 }) {
     const [amount, setAmount] = useState(1)
     const [reason, setReason] = useState('')
+    const [open, setOpen] = useState(false)
+    const [busy, setBusy] = useState(false)
+
+    const submit = () => {
+        setBusy(true)
+        onSubmitAction({id: participantId, amount, reason: reason || 'Brak powodu'})
+            .then(() => setOpen(false), () => {})
+            .finally(() => setBusy(false))
+    }
 
     return (
-        <Dialog>
+        <Dialog open={open} onOpenChange={(next) => !busy && setOpen(next)}>
             <DialogTrigger asChild>
                 <Button size="sm" variant="admin" className="admin-control">+</Button>
             </DialogTrigger>
@@ -138,12 +147,8 @@ function AddPointsDialog({
                         onChange={(e) => setReason(e.target.value)}
                         placeholder="Powód"
                     />
-                    <Button
-                        onClick={() => {
-                            onSubmitAction({id: participantId, amount, reason: reason || 'Brak powodu'})
-                        }}
-                    >
-                        Submit
+                    <Button onClick={submit} loading={busy}>
+                        {busy ? 'Dodawanie…' : 'Dodaj'}
                     </Button>
                 </div>
             </DialogContent>

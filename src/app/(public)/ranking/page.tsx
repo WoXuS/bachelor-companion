@@ -51,7 +51,7 @@ export default function RankingPage() {
             <Podium
                 top3={podium}
                 onSubmitAction={({id, amount, reason}) =>
-                    mutation.mutate({id, amount, reason})
+                    mutation.mutateAsync({id, amount, reason})
                 }
                 isAdmin={isAdmin}
             />
@@ -96,7 +96,7 @@ export default function RankingPage() {
                                 <Receipt size="20"/>
                             </div>
                             {isAdmin &&
-                                <AddPointsDialog participantId={p.id} mutate={mutation.mutate}/>
+                                <AddPointsDialog participantId={p.id} mutate={mutation.mutateAsync}/>
                             }
                         </div>
                     </li>
@@ -111,14 +111,22 @@ function AddPointsDialog({
                              mutate,
                          }: {
     participantId: string
-    mutate: (input: { id: string; amount: number; reason: string }) => void
+    mutate: (input: { id: string; amount: number; reason: string }) => Promise<unknown>
 }) {
     const [amount, setAmount] = useState(1)
     const [reason, setReason] = useState('')
     const [open, setOpen] = useState(false)
+    const [busy, setBusy] = useState(false)
+
+    const submit = () => {
+        setBusy(true)
+        mutate({id: participantId, amount, reason: reason || 'Brak powodu'})
+            .then(() => setOpen(false), () => {})
+            .finally(() => setBusy(false))
+    }
 
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={open} onOpenChange={(next) => !busy && setOpen(next)}>
             <DialogTrigger asChild>
                 <Button size="sm" variant="admin" className="admin-control">
                     +
@@ -149,13 +157,8 @@ function AddPointsDialog({
                         onChange={(e) => setReason(e.target.value)}
                         placeholder="Powód"
                     />
-                    <Button
-                        onClick={() => {
-                            mutate({id: participantId, amount, reason: reason || 'Brak powodu'})
-                            setOpen(false)
-                        }}
-                    >
-                        Submit
+                    <Button onClick={submit} loading={busy}>
+                        {busy ? 'Dodawanie…' : 'Dodaj'}
                     </Button>
                 </div>
             </DialogContent>

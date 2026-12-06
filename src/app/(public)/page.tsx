@@ -203,14 +203,17 @@ export default function HomePage() {
                             {isAdmin && (
                                 <div className="flex items-stretch">
                                     <AddEditItemDialog
-                                        onSave={(d) => save.mutate(d)}
+                                        onSave={(d) => save.mutateAsync(d)}
+                                        saving={save.isPending}
                                         shopItem={item}
-                                        onDelete={() => del.mutate(item.id)}
+                                        onDelete={() => del.mutateAsync(item.id)}
+                                        deleting={del.isPending}
                                     />
                                     <PurchaseDialog
                                         item={item}
                                         participants={participants}
-                                        onPurchase={(pid) => mutation.mutate({participantId: pid, itemId: item.id})}
+                                        onPurchase={(pid) => mutation.mutateAsync({participantId: pid, itemId: item.id})}
+                                        pending={mutation.isPending}
                                     />
                                 </div>
                             )}
@@ -220,7 +223,7 @@ export default function HomePage() {
 
                 {isAdmin && (
                     <li>
-                        <AddEditItemDialog onSave={(d) => save.mutate(d)}/>
+                        <AddEditItemDialog onSave={(d) => save.mutateAsync(d)} saving={save.isPending}/>
                     </li>
                 )}
             </ul>
@@ -255,10 +258,12 @@ function PurchaseDialog({
                             item,
                             participants,
                             onPurchase,
+                            pending,
                         }: {
     item: ShopItemView
     participants: ParticipantDto[]
-    onPurchase: (participantId: string) => void
+    onPurchase: (participantId: string) => Promise<unknown>
+    pending: boolean
 }) {
     const [open, setOpen] = useState(false)
     const [selected, setSelected] = useState<string | null>(null)
@@ -272,7 +277,7 @@ function PurchaseDialog({
     const canAfford = newBalance !== null && newBalance >= 0
 
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={open} onOpenChange={(next) => !pending && setOpen(next)}>
             <DialogTrigger asChild>
                 <Button size="sm" className="admin-control h-full rounded-none rounded-e-lg"><UserRoundPlus/></Button>
             </DialogTrigger>
@@ -312,14 +317,12 @@ function PurchaseDialog({
 
                     <Button
                         disabled={!canAfford || !selected}
+                        loading={pending}
                         onClick={() => {
-                            if (selected) {
-                                onPurchase(selected)
-                                setOpen(false)
-                            }
+                            if (selected) onPurchase(selected).then(() => setOpen(false), () => {})
                         }}
                     >
-                        Potwierdź zakup
+                        {pending ? 'Kupowanie…' : 'Potwierdź zakup'}
                     </Button>
                 </div>
             </DialogContent>
@@ -330,11 +333,15 @@ function PurchaseDialog({
 function AddEditItemDialog({
                                shopItem,
                                onSave,
-                               onDelete
+                               saving,
+                               onDelete,
+                               deleting = false,
                            }: {
     shopItem?: ShopItemDto
-    onSave: (d: Partial<ShopItemDto>) => void
-    onDelete?: () => void
+    onSave: (d: Partial<ShopItemDto>) => Promise<unknown>
+    saving: boolean
+    onDelete?: () => Promise<unknown>
+    deleting?: boolean
 }) {
     const [open, setOpen] = useState(false)
     const [key, setKey] = useState((shopItem?.key ?? ''))
@@ -345,6 +352,7 @@ function AddEditItemDialog({
     const [overridePct, setOverridePct] = useState<number>(shopItem?.adjustPercent ?? 0)
 
     function onOpenChange(v: boolean) {
+        if (saving || deleting) return
         setOpen(v)
         if (!v && !shopItem) {
             setLabel('')
@@ -418,6 +426,8 @@ function AddEditItemDialog({
                     </Select>
                     <div className="flex gap-2">
                         <Button
+                            loading={saving}
+                            disabled={deleting}
                             onClick={() => {
                                 onSave({
                                     id: shopItem?.id,
@@ -427,23 +437,23 @@ function AddEditItemDialog({
                                     category: category || undefined,
                                     adjustOverrideEnabled: override,
                                     adjustPercent: override ? Math.round(overridePct) : 0,
-                                })
-                                setOpen(false)
+                                }).then(() => setOpen(false), () => {})
                             }}
                             className="flex-2"
                         >
-                            Zapisz
+                            {saving ? 'Zapisywanie…' : 'Zapisz'}
                         </Button>
                         {onDelete &&
                             <Button
+                                loading={deleting}
+                                disabled={saving}
                                 onClick={() => {
-                                    onDelete()
-                                    setOpen(false)
+                                    onDelete().then(() => setOpen(false), () => {})
                                 }}
                                 className="flex-1"
                                 variant="destructive"
                             >
-                                Usuń
+                                {deleting ? 'Usuwanie…' : 'Usuń'}
                             </Button>
                         }
                     </div>
