@@ -10,6 +10,7 @@ import {toast} from 'sonner'
 import {EasterEggDto} from "@/types/easter-egg";
 import {errMsg} from "@/lib/errors";
 import {fetchParticipants} from '@/hooks/queries'
+import {cn} from '@/lib/utils'
 import {apiGet, apiPost} from '@/lib/api-client'
 
 const mountedIds = new Set<string>()
@@ -124,7 +125,7 @@ function ActiveVirtualEggButtonInner({
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Image src={imgSrc} width={size} height={size} alt={ariaLabel} className={className} />
+                <Image src={imgSrc} width={size} height={size} alt={ariaLabel} className={cn('cursor-pointer', className)} />
             </DialogTrigger>
             <DialogContent>
                 <DialogHeader>
