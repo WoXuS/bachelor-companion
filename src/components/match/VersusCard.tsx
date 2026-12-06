@@ -198,7 +198,7 @@ export function VersusCard(props: Props) {
                             )}
 
                             {winnerSide === 'A' && !isBye && onResetAction && canEdit && (
-                                <Button className="admin-outline-sm ml-auto rounded p-0.5" size="icon" variant="admin-danger"
+                                <Button className="admin-outline-sm ml-auto rounded p-1" size="icon" variant="admin-danger" aria-label="Cofnij wynik"
                                         onClick={() => onResetAction()} loading={resetting}>
                                     <RefreshCw size="16"/>
                                 </Button>
@@ -243,7 +243,7 @@ export function VersusCard(props: Props) {
                                 )}
 
                                 {winnerSide === 'B' && onResetAction && canEdit && (
-                                    <Button className="admin-outline-sm ml-auto rounded p-0.5" size="icon" variant="admin-danger"
+                                    <Button className="admin-outline-sm ml-auto rounded p-1" size="icon" variant="admin-danger" aria-label="Cofnij wynik"
                                             onClick={() => onResetAction()} loading={resetting}>
                                         <RefreshCw size="16"/>
                                     </Button>
