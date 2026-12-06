@@ -1,10 +1,23 @@
 import {prisma} from '@/server/db/prisma'
 import {Prisma} from "@prisma/client"
-import {applyLedgerEntry} from './economy.service'
+import {AppError, badRequest, notFound} from '@/lib/errors'
+import type {Tx} from '../transaction'
+import {applyLedgerEntry, type LedgerEntry, undoRefusal} from './economy.service'
 
 const GROOM_POINTS = 20
 const AUDIENCE_POINTS = 40
 const AUDIENCE_BONUS = 50
+
+export async function applyQuizUndo(tx: Tx, entry: LedgerEntry) {
+    try {
+        return await applyLedgerEntry(tx, entry)
+    } catch (e) {
+        if (!(e instanceof AppError && e.status === 400)) throw e
+        const participant = await tx.participant.findUnique({where: {id: entry.participantId}, select: {name: true}})
+        if (!participant) throw notFound('Nie znaleziono uczestnika')
+        throw badRequest(undoRefusal(participant.name))
+    }
+}
 
 function toStringArray(json: Prisma.JsonValue | null | undefined): string[] {
     if (!json) return []
@@ -47,7 +60,7 @@ export async function undoLastGroom() {
         if (last.groomCorrect) {
             const cfg = await tx.shopConfig.findUnique({where: {id: 'singleton'}})
             if (cfg?.groomParticipantId) {
-                await applyLedgerEntry(tx, {
+                await applyQuizUndo(tx, {
                     participantId: cfg.groomParticipantId,
                     amount: -GROOM_POINTS,
                     reason: `COFNIĘCIE - Pytanie do pana młodego #${last.number}`,
@@ -74,7 +87,7 @@ export async function undoLastAudience() {
             data: {answeredAt: null, awardedParticipantId: null},
         })
 
-        await applyLedgerEntry(tx, {
+        await applyQuizUndo(tx, {
             participantId: winnerId,
             amount: -AUDIENCE_POINTS,
             reason: `COFNIĘCIE - Pytanie do publiki #${last.number}`,
