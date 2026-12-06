@@ -1,4 +1,5 @@
-import {badRequest, notFound} from '@/lib/errors'
+import {Prisma} from '@prisma/client'
+import {badRequest, conflict, notFound} from '@/lib/errors'
 import {prisma} from '../prisma'
 import {Tx, withTx} from '../transaction'
 
@@ -12,13 +13,19 @@ export function listTransactions({
         include: {
             participant: {select: {id: true, name: true, balance: true}},
             counterparty: {select: {id: true, name: true}},
+            revertedBy: {select: {id: true}},
         },
     })
 }
 
-async function loadForRollback(tx: Tx, id: string) {
-    const original = await tx.transaction.findUnique({where: {id}})
+async function loadForRollback(
+    tx: Tx,
+    id: string,
+    refuse: (original: {revertsId: string | null; revertedBy: {id: string} | null}) => void,
+) {
+    const original = await tx.transaction.findUnique({where: {id}, include: {revertedBy: {select: {id: true}}}})
     if (!original) throw notFound('Nie znaleziono transakcji')
+    refuse(original)
 
     const participant = await tx.participant.findUnique({
         where: {id: original.participantId},
@@ -33,29 +40,43 @@ async function loadForRollback(tx: Tx, id: string) {
     return {original, balanceAfter}
 }
 
-export function revertTransaction(id: string) {
-    return withTx(async (tx) => {
-        const {original, balanceAfter} = await loadForRollback(tx, id)
+const alreadyReverted = () => conflict('Ta transakcja została już cofnięta')
 
-        const created = await tx.transaction.create({
-            data: {
-                participantId: original.participantId,
-                amount: -original.amount,
-                reason: `REVERT: ${original.reason}`,
-                balanceAfter,
-            },
-        })
-        await tx.participant.update({
-            where: {id: original.participantId},
-            data: {balance: balanceAfter},
-        })
-        return created
-    })
+export async function revertTransaction(id: string, tx?: Tx) {
+    try {
+        return await withTx(async (tx) => {
+            const {original, balanceAfter} = await loadForRollback(tx, id, (o) => {
+                if (o.revertsId) throw badRequest('Nie można cofnąć cofnięcia')
+                if (o.revertedBy) throw alreadyReverted()
+            })
+
+            const created = await tx.transaction.create({
+                data: {
+                    participantId: original.participantId,
+                    amount: -original.amount,
+                    reason: `REVERT: ${original.reason}`,
+                    balanceAfter,
+                    revertsId: original.id,
+                    matchId: original.matchId,
+                },
+            })
+            await tx.participant.update({
+                where: {id: original.participantId},
+                data: {balance: balanceAfter},
+            })
+            return created
+        }, tx)
+    } catch (e) {
+        if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw alreadyReverted()
+        throw e
+    }
 }
 
-export function deleteTransaction(id: string) {
+export function deleteTransaction(id: string, tx?: Tx) {
     return withTx(async (tx) => {
-        const {original, balanceAfter} = await loadForRollback(tx, id)
+        const {original, balanceAfter} = await loadForRollback(tx, id, (o) => {
+            if (o.revertedBy) throw conflict('Najpierw usuń cofnięcie tej transakcji')
+        })
 
         await tx.transaction.delete({where: {id: original.id}})
         await tx.participant.update({
@@ -63,5 +84,5 @@ export function deleteTransaction(id: string) {
             data: {balance: balanceAfter},
         })
         return {ok: true}
-    })
+    }, tx)
 }

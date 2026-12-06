@@ -116,6 +116,19 @@ describe('reverseMatchTransactions', () => {
         expect(deleted).toEqual(['m1'])
     })
 
+    it('leaves a payout that was already reverted by hand at zero and removes both rows', async () => {
+        const {tx, updates, deleted, balances} = fakeTx({p1: 100}, [
+            {participantId: 'p1', amount: 40},
+            {participantId: 'p1', amount: -40},
+        ])
+
+        await reverseMatchTransactions('m1', tx)
+
+        expect(balances.p1).toBe(100)
+        expect(updates).toEqual([])
+        expect(deleted).toEqual(['m1'])
+    })
+
     it('nets multiple entries for the same participant', async () => {
         const {tx, updates, balances} = fakeTx({p1: 100}, [
             {participantId: 'p1', amount: 50},

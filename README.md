@@ -46,7 +46,9 @@ payout is tagged with its `matchId`, reverting a match, a duel or a whole tourna
 operation: net the entries per participant, verify nobody drops below zero, apply, delete.
 
 **Reversibility as a first-class feature.** Scores get mis-entered at a party. Every scoring action - match, duel, quiz answer, tournament deletion - can be undone, and undoing restores the
-double-points buffs that the original action consumed.
+double-points buffs that the original action consumed. A single entry can be reverted from the
+history once: the revert row points at the entry it nets (a unique `revertsId`) and keeps its
+`matchId`, so reverting the whole match later does not take the same money back twice.
 
 ![Transaction history](docs/screenshots/transactions.png)
 

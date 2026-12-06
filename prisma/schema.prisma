@@ -104,6 +104,10 @@ model Transaction {
   counterparty   Participant? @relation("TxCounterparty", fields: [counterpartyId], references: [id])
   isDoubled      Boolean      @default(false)
 
+  revertsId  String?      @unique
+  reverts    Transaction? @relation("TxRevert", fields: [revertsId], references: [id], onDelete: SetNull)
+  revertedBy Transaction? @relation("TxRevert")
+
   @@index([participantId, createdAt])
   @@index([matchId])
 }
