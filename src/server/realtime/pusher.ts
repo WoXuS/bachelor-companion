@@ -1,4 +1,5 @@
 import PusherServer from 'pusher'
+import {after} from 'next/server'
 
 export const pusherServer = new PusherServer({
     appId: process.env.PUSHER_APP_ID!,
@@ -17,6 +18,13 @@ export type EggClaimedEvent = {
     counts?: { total: number; remaining: number }
 }
 
-export async function publishEggClaimed(evt: EggClaimedEvent) {
-    await pusherServer.trigger('eggs', 'egg-claimed', evt)
+export function announceEggClaimed(evt: EggClaimedEvent) {
+    if (!process.env.PUSHER_SECRET) return
+    after(async () => {
+        try {
+            await pusherServer.trigger('eggs', 'egg-claimed', evt)
+        } catch (e) {
+            console.error('Pusher trigger failed', e)
+        }
+    })
 }

@@ -3,7 +3,7 @@ import {defineRoute} from '@/server/api/route'
 import {codeParams, participantIdBody} from '@/server/api/schemas'
 import {claimEgg, getEggWithCounts} from '@/server/db/services/easter-eggs.service'
 import {toPublicEgg} from '@/server/api/serializers'
-import {publishEggClaimed} from '@/server/realtime/pusher'
+import {announceEggClaimed} from '@/server/realtime/pusher'
 
 export const GET = defineRoute({
     params: codeParams,
@@ -19,7 +19,7 @@ export const POST = defineRoute({
     body: participantIdBody,
     handler: async ({params, body}) => {
         const {tx, event} = await claimEgg({code: params.code}, body.participantId)
-        void publishEggClaimed(event)
+        announceEggClaimed(event)
         return tx
     },
 })
