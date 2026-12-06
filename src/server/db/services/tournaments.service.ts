@@ -2,7 +2,7 @@ import {Match, Tournament} from '@prisma/client'
 import {tournamentStarted} from '../repositories/tournaments.repo'
 import {badRequest, notFound} from '@/lib/errors'
 import {Tx, withTx} from '../transaction'
-import {addTransaction} from './economy.service'
+import {addTransaction, lockParticipantsInOrder} from './economy.service'
 import {TMatch} from '@/types/tournament'
 import {bestOfForRound, firstRoundPairs, shuffle} from '@/lib/bracket'
 
@@ -191,6 +191,7 @@ async function payWithDP(tx: Tx, participantId: string, baseAmount: number, desc
 }
 
 async function payMany(tx: Tx, participantIds: string[], baseAmount: number, description: string, matchId: string) {
+    await lockParticipantsInOrder(tx, participantIds)
     for (const pid of participantIds) {
         await payWithDP(tx, pid, baseAmount, description, matchId)
     }
@@ -257,7 +258,10 @@ async function participantsWhoPlayed(tx: Tx, m: MatchForLogic): Promise<string[]
     return ids
 }
 
-export async function reportMatch(params: { matchId: string; winner: 'A' | 'B'; scoreA?: number; scoreB?: number }) {
+export async function reportMatch(
+    params: { matchId: string; winner: 'A' | 'B'; scoreA?: number; scoreB?: number },
+    outerTx?: Tx,
+) {
     return withTx(async (tx) => {
         const m = await tx.match.findUnique({where: {id: params.matchId}})
         if (!m) throw notFound('Mecz nie znaleziony')
@@ -290,7 +294,7 @@ export async function reportMatch(params: { matchId: string; winner: 'A' | 'B'; 
         }
 
         return true
-    })
+    }, outerTx)
 }
 
 async function autoAdvanceByes(tx: Tx, tournamentId: string) {

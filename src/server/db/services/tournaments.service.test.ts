@@ -1,6 +1,6 @@
 import {describe, expect, it, vi} from 'vitest'
 import type {Tx} from '../transaction'
-import {reseedRound1} from './tournaments.service'
+import {reportMatch, reseedRound1} from './tournaments.service'
 
 vi.mock('@/lib/bracket', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@/lib/bracket')>()),
@@ -88,5 +88,46 @@ describe('reseedRound1', () => {
         const b = bracketOfFive(['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9'])
         await expect(b.run()).rejects.toMatchObject({status: 400})
         expect(b.tx.match.update).not.toHaveBeenCalled()
+    })
+})
+
+describe('reportMatch', () => {
+    it('locks the winning team in id order before paying its members, so a transfer between two of them cannot deadlock', async () => {
+        const balances: Record<string, number> = {za: 0, zb: 0, zc: 0}
+        const members: Record<string, string[]> = {ta: ['zb', 'za'], tb: ['zc']}
+        const m = {
+            id: 'm1', tournamentId: 't1', round: 2, indexInRound: 0, bracket: 'WINNERS', isBye: false, isPlayIn: false,
+            participantAId: null, participantBId: null, teamAId: 'ta', teamBId: 'tb',
+            winnerParticipantId: null, winnerTeamId: null, scoreA: null, scoreB: null, nextMatchId: 'm2', nextMatchSlot: 'A',
+        }
+        const tx = {
+            match: {
+                findUnique: vi.fn(async () => m),
+                findFirst: vi.fn(async () => ({round: 1})),
+                count: vi.fn(async () => 1),
+                update: vi.fn(async () => m),
+            },
+            tournament: {findUnique: vi.fn(async () => ({id: 't1', type: 'TEAM', title: 'Rzutki', matchWinPrize: 20, mainPrize: 0, consolationPrize: 0}))},
+            tournamentTeamMember: {
+                findMany: vi.fn(async ({where}: {where: {teamId: string}}) => members[where.teamId].map((participantId) => ({participantId}))),
+            },
+            participantBuff: {findFirst: vi.fn(async () => null), updateMany: vi.fn(async () => ({count: 0}))},
+            participant: {
+                update: vi.fn(async ({where, data}: {where: {id: string}; data: {balance: {increment: number}}}) => {
+                    balances[where.id] += data.balance.increment
+                    return {balance: balances[where.id]}
+                }),
+            },
+            transaction: {create: vi.fn(async ({data}: {data: unknown}) => data)},
+            $queryRaw: vi.fn(async () => []),
+        }
+
+        await reportMatch({matchId: 'm1', winner: 'A'}, tx as unknown as Tx)
+
+        const lock = tx.$queryRaw.mock
+        expect((lock.calls[0] as unknown[])[0]).toEqual(expect.arrayContaining([expect.stringContaining('ORDER BY id FOR UPDATE')]))
+        expect((lock.calls[0] as unknown[])[1]).toMatchObject({values: ['zb', 'za']})
+        expect(lock.invocationCallOrder[0]).toBeLessThan(tx.participant.update.mock.invocationCallOrder[0])
+        expect(balances).toEqual({za: 20, zb: 20, zc: 0})
     })
 })
