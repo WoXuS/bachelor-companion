@@ -43,10 +43,11 @@ payouts, and best-of rising to 5 in the final.*
 `applyLedgerEntry` helper that writes a `Transaction` row carrying `balanceAfter`. Every balance
 change, reverts included, is one conditional `UPDATE` that refuses to overdraw, inside one database
 transaction, so two entries at the same moment cannot overwrite each other. Because every
-payout is tagged with its `matchId`, reverting a match, a duel or a whole tournament is the same
-operation: net the entries per participant, verify nobody drops below zero, apply, delete.
+payout is tagged with the id it belongs to (`matchId`, which also holds duel and quiz question ids),
+reverting a match, a duel, a quiz answer or a whole tournament is the same operation: net the
+entries per participant, verify nobody drops below zero, apply, delete.
 
-**Reversibility as a first-class feature.** Scores get mis-entered at a party. Every scoring action - match, duel, quiz answer, tournament deletion - can be undone, and undoing restores the
+**Reversibility as a first-class feature.** Scores get mis-entered at a party. Every scoring action - match, duel, quiz answer, audience bonus, tournament deletion - can be undone, and undoing restores the
 double-points buffs that the original action consumed. A single entry can be reverted from the
 history once: the revert row points at the entry it nets (a unique `revertsId`) and keeps its
 `matchId`, so reverting the whole match later does not take the same money back twice.
