@@ -1,22 +1,35 @@
 import {prisma} from '@/server/db/prisma'
 import {Prisma} from "@prisma/client"
-import {AppError, badRequest, conflict, notFound} from '@/lib/errors'
+import {badRequest, conflict} from '@/lib/errors'
 import {type Tx, withTx} from '../transaction'
-import {applyLedgerEntry, type LedgerEntry, undoRefusal} from './economy.service'
+import {applyLedgerEntry, lockParticipantsInOrder, reverseMatchTransactions} from './economy.service'
 
 const GROOM_POINTS = 20
 const AUDIENCE_POINTS = 40
 const AUDIENCE_BONUS = 50
+const AUDIENCE_BONUS_PAYOUT_ID = 'quiz-audience-bonus'
+const AUDIENCE_BONUS_REASON = 'Najwięcej poprawnych odpowiedzi w quizie publiki'
 
-export async function applyQuizUndo(tx: Tx, entry: LedgerEntry) {
-    try {
-        return await applyLedgerEntry(tx, entry)
-    } catch (e) {
-        if (!(e instanceof AppError && e.status === 400)) throw e
-        const participant = await tx.participant.findUnique({where: {id: entry.participantId}, select: {name: true}})
-        if (!participant) throw notFound('Nie znaleziono uczestnika')
-        throw badRequest(undoRefusal(participant.name))
+const groomReason = (number: number) => `Pytanie do pana młodego #${number} - poprawna odpowiedź`
+const audienceReason = (number: number) => `Pytanie do publiki #${number} - poprawna odpowiedź`
+
+async function reversePayout(
+    tx: Tx,
+    payoutId: string,
+    legacy: {where: Prisma.TransactionWhereInput; take?: number},
+) {
+    if (await tx.transaction.count({where: {matchId: payoutId}}) === 0) {
+        const untagged = await tx.transaction.findMany({
+            where: {...legacy.where, matchId: null, revertsId: null, revertedBy: {is: null}},
+            orderBy: {createdAt: 'desc'},
+            take: legacy.take,
+            select: {id: true},
+        })
+        if (untagged.length > 0) {
+            await tx.transaction.updateMany({where: {id: {in: untagged.map((t) => t.id)}}, data: {matchId: payoutId}})
+        }
     }
+    await reverseMatchTransactions(payoutId, tx)
 }
 
 function toStringArray(json: Prisma.JsonValue | null | undefined): string[] {
@@ -52,20 +65,14 @@ export async function undoLastGroom(outerTx?: Tx) {
         })
         if (!last) throw badRequest('Brak odpowiedzi do cofnięcia')
 
-        await tx.quizQuestion.update({
-            where: {id: last.id},
+        const {count} = await tx.quizQuestion.updateMany({
+            where: {id: last.id, answeredAt: {not: null}},
             data: {answeredAt: null, groomCorrect: null},
         })
+        if (count === 0) throw conflict('Ta odpowiedź została już cofnięta')
 
         if (last.groomCorrect) {
-            const cfg = await tx.shopConfig.findUnique({where: {id: 'singleton'}})
-            if (cfg?.groomParticipantId) {
-                await applyQuizUndo(tx, {
-                    participantId: cfg.groomParticipantId,
-                    amount: -GROOM_POINTS,
-                    reason: `COFNIĘCIE - Pytanie do pana młodego #${last.number}`,
-                })
-            }
+            await reversePayout(tx, last.id, {where: {reason: groomReason(last.number)}, take: 1})
         }
 
         return {undoneQuestionNumber: last.number}
@@ -73,7 +80,18 @@ export async function undoLastGroom(outerTx?: Tx) {
 }
 
 export async function undoLastAudience(outerTx?: Tx) {
-    return withTx(async (tx) => {
+    return withTx(async (tx): Promise<{undoneBonus: true} | {undoneQuestionNumber: number; participantId: string}> => {
+        const meta = await tx.quizMeta.findUnique({where: {id: 'singleton'}})
+        if (meta?.audienceBonusGranted) {
+            const {count} = await tx.quizMeta.updateMany({
+                where: {id: 'singleton', audienceBonusGranted: true},
+                data: {audienceBonusGranted: false},
+            })
+            if (count === 0) throw conflict('Bonus został już cofnięty')
+            await reversePayout(tx, AUDIENCE_BONUS_PAYOUT_ID, {where: {reason: {startsWith: AUDIENCE_BONUS_REASON}}})
+            return {undoneBonus: true}
+        }
+
         const last = await tx.quizQuestion.findFirst({
             where: {kind: 'AUDIENCE', active: true, answeredAt: {not: null}, awardedParticipantId: {not: null}},
             orderBy: [{answeredAt: 'desc'}, {number: 'desc'}],
@@ -82,16 +100,13 @@ export async function undoLastAudience(outerTx?: Tx) {
 
         const winnerId = last.awardedParticipantId!
 
-        await tx.quizQuestion.update({
-            where: {id: last.id},
+        const {count} = await tx.quizQuestion.updateMany({
+            where: {id: last.id, answeredAt: {not: null}},
             data: {answeredAt: null, awardedParticipantId: null},
         })
+        if (count === 0) throw conflict('Ta odpowiedź została już cofnięta')
 
-        await applyQuizUndo(tx, {
-            participantId: winnerId,
-            amount: -AUDIENCE_POINTS,
-            reason: `COFNIĘCIE - Pytanie do publiki #${last.number}`,
-        })
+        await reversePayout(tx, last.id, {where: {reason: audienceReason(last.number), participantId: winnerId}, take: 1})
 
         return {undoneQuestionNumber: last.number, participantId: winnerId}
     }, outerTx)
@@ -160,18 +175,19 @@ export async function markGroom(questionId: string, correct: boolean, outerTx?: 
             tx.quizQuestion.findUnique({where: {id: questionId}}),
         ])
         if (!q || q.kind !== 'GROOM' || !q.active) throw badRequest('Nieprawidłowe pytanie')
-        if (q.answeredAt) throw conflict('Pytanie już ocenione')
 
-        await tx.quizQuestion.update({
-            where: {id: q.id},
+        const {count} = await tx.quizQuestion.updateMany({
+            where: {id: q.id, answeredAt: null},
             data: {answeredAt: new Date(), groomCorrect: correct},
         })
+        if (count === 0) throw conflict('Pytanie już ocenione')
 
         if (correct && cfg?.groomParticipantId) {
             await applyLedgerEntry(tx, {
                 participantId: cfg.groomParticipantId,
                 amount: GROOM_POINTS,
-                reason: `Pytanie do pana młodego #${q.number} - poprawna odpowiedź`,
+                reason: groomReason(q.number),
+                matchId: q.id,
             })
         }
 
@@ -183,17 +199,18 @@ export async function awardAudience(questionId: string, participantId: string, o
     return withTx(async (tx) => {
         const q = await tx.quizQuestion.findUnique({where: {id: questionId}})
         if (!q || q.kind !== 'AUDIENCE' || !q.active) throw badRequest('Nieprawidłowe pytanie')
-        if (q.answeredAt || q.awardedParticipantId) throw conflict('Pytanie już rozliczone')
 
-        await tx.quizQuestion.update({
-            where: {id: q.id},
+        const {count} = await tx.quizQuestion.updateMany({
+            where: {id: q.id, answeredAt: null},
             data: {answeredAt: new Date(), awardedParticipantId: participantId},
         })
+        if (count === 0) throw conflict('Pytanie już rozliczone')
 
         await applyLedgerEntry(tx, {
             participantId,
             amount: AUDIENCE_POINTS,
-            reason: `Pytanie do publiki #${q.number} - poprawna odpowiedź`,
+            reason: audienceReason(q.number),
+            matchId: q.id,
         })
 
         return true
@@ -215,13 +232,12 @@ export async function finalizeAudienceBonus(outerTx?: Tx) {
             throw badRequest('Nie wszystkie pytania do publiki zostały jeszcze rozliczone')
         }
 
-        const winners = await computeAudienceWinners(tx, true)
-        await tx.quizMeta.upsert({
-            where: {id: 'singleton'},
-            update: {audienceBonusGranted: true},
-            create: {id: 'singleton', audienceBonusGranted: true},
+        await tx.quizMeta.createMany({data: [{id: 'singleton'}], skipDuplicates: true})
+        const {count} = await tx.quizMeta.updateMany({
+            where: {id: 'singleton', audienceBonusGranted: false},
+            data: {audienceBonusGranted: true},
         })
-        return winners
+        return computeAudienceWinners(tx, count === 1)
     }, outerTx)
 }
 
@@ -248,13 +264,15 @@ async function computeAudienceWinners(
     const winners = counts.filter(c => c.correct === maxCorrect)
 
     if (grant) {
+        await lockParticipantsInOrder(tx, winners.map((w) => w.participantId))
         for (const w of winners) {
             const exists = await tx.participant.findUnique({where: {id: w.participantId}, select: {id: true}})
             if (!exists) continue
             await applyLedgerEntry(tx, {
                 participantId: w.participantId,
                 amount: AUDIENCE_BONUS,
-                reason: `Najwięcej poprawnych odpowiedzi w quizie publiki (${w.correct}) - bonus`,
+                reason: `${AUDIENCE_BONUS_REASON} (${w.correct}) - bonus`,
+                matchId: AUDIENCE_BONUS_PAYOUT_ID,
             })
         }
     }
