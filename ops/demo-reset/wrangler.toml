@@ -1,0 +1,17 @@
+# The hourly demo reset (see worker.mjs). Deploy with `npx wrangler deploy` from this folder.
+# CRON_SECRET is a Worker secret, set once with `npx wrangler secret put CRON_SECRET`, and
+# must match the one the demo's host has.
+name = "bachelor-demo-reset"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+
+# Nothing to serve: the Worker only runs on its schedule, so it gets no public URL.
+workers_dev = false
+preview_urls = false
+
+# Cloudflare cron runs in UTC. The full hour matches the demo banner, which counts down to it.
+[triggers]
+crons = ["0 * * * *"]
+
+[vars]
+DEMO_RESET_URL = "https://bachelor.wozniakkamil.pl/api/demo/reset"

@@ -51,3 +51,6 @@ next-env.d.ts
 # lockfiles from other package managers
 pnpm-lock.yaml
 yarn.lock
+
+# Wrangler build cache for the demo reset Worker
+.wrangler/
