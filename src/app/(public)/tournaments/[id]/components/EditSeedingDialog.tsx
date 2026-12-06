@@ -220,11 +220,11 @@ export default function EditSeedingDialog({
                                     return (
                                         <div key={m.id} className="rounded-xl border bg-white/5 p-3">
                                             <div className="font-semibold mb-2 flex items-center gap-2">
-                                                Play-in #{i + 1}
+                                                Mecz #{i + 1}
                                                 {isBye && (
                                                     <span
                                                         className="text-[10px] px-2 py-[2px] rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">
-                            Bye
+                            Wolny los
                           </span>
                                                 )}
                                             </div>
