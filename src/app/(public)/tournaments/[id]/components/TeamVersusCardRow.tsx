@@ -39,7 +39,7 @@ export default function TeamVersusCardRow({
     }
     canEdit: boolean
     hasWinnersR0: boolean
-    onReport: (w: 'A' | 'B', scoreA?: number, scoreB?: number) => void
+    onReport: (w: 'A' | 'B', scoreA?: number, scoreB?: number) => Promise<unknown>
     furthestActiveMatchIdByParticipant: Record<string, string>
 }) {
     const qc = useQueryClient()
@@ -111,6 +111,8 @@ export default function TeamVersusCardRow({
             scoreB={match.scoreB ?? 0}
             onReportAction={(w, a, b) => onReport(w, a, b)}
             onResetAction={() => resetMut.mutate()}
+            resetting={resetMut.isPending}
+            bestOfPending={boMut.isPending}
             onChangeBestOfAction={(bo) => boMut.mutate(bo)}
             furthestActiveMatchIdByParticipant={furthestActiveMatchIdByParticipant}
         />

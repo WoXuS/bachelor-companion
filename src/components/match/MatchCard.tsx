@@ -57,7 +57,7 @@ export function MatchCard({
     tournament: TTournament
     canEdit: boolean
     roundNumber: number
-    onReportAction: (w: 'A' | 'B', scoreA?: number, scoreB?: number) => void
+    onReportAction: (w: 'A' | 'B', scoreA?: number, scoreB?: number) => Promise<unknown>
     hasWinnersPlayInRound0?: boolean
     dpRemainingByParticipant?: Record<string, number>
     payoutDoubledByMatchId?: Record<string, boolean>
@@ -83,6 +83,12 @@ export function MatchCard({
         open: false,
         winner: null
     })
+    const [reporting, setReporting] = React.useState(false)
+    const undoRaise = () => {
+        if (confirm.winner === 'A') setScoreA(v => Math.max(0, v - 1))
+        if (confirm.winner === 'B') setScoreB(v => Math.max(0, v - 1))
+        setConfirm({open: false, winner: null})
+    }
     React.useEffect(() => {
         setScoreA(match.scoreA ?? 0);
         setScoreB(match.scoreB ?? 0)
@@ -198,7 +204,7 @@ export function MatchCard({
                             BO
                             {!decided ? (
                                 <Select onValueChange={(v) => updateBoMut.mutate(Number(v) as 1 | 3 | 5)}
-                                        value={String(match.bestOf)}>
+                                        value={String(match.bestOf)} disabled={updateBoMut.isPending}>
                                     <SelectTrigger className="admin-border h-[16px_!important] gap-1 p-1 py-0 text-xs"><SelectValue/></SelectTrigger>
                                     <SelectContent><SelectItem value='1'>1</SelectItem><SelectItem
                                         value='3'>3</SelectItem><SelectItem value='5'>5</SelectItem></SelectContent>
@@ -243,8 +249,8 @@ export function MatchCard({
                     )}
 
                     {winnerSide === 'A' && !match.isBye && canRevert && (
-                        <Button className="admin-outline-sm ml-2 rounded p-0.5" size="icon" variant="admin-danger" onClick={() => resetMut.mutate()}>
-                            <RefreshCw size="16" className={`${resetMut.isPending ? 'animate-spin' : ''}`}/>
+                        <Button className="admin-outline-sm ml-2 rounded p-0.5" size="icon" variant="admin-danger" onClick={() => resetMut.mutate()} loading={resetMut.isPending}>
+                            <RefreshCw size="16"/>
                         </Button>
                     )}
                 </div>
@@ -268,13 +274,13 @@ export function MatchCard({
                     )}
 
                     {winnerSide === 'B' && canRevert && (
-                        <Button className="admin-outline-sm ml-2 rounded p-0.5" size="icon" variant="admin-danger" onClick={() => resetMut.mutate()}>
-                            <RefreshCw size="16" className={`${resetMut.isPending ? 'animate-spin' : ''}`}/>
+                        <Button className="admin-outline-sm ml-2 rounded p-0.5" size="icon" variant="admin-danger" onClick={() => resetMut.mutate()} loading={resetMut.isPending}>
+                            <RefreshCw size="16"/>
                         </Button>
                     )}
                 </div>
 
-                <Dialog open={confirm.open} onOpenChange={(o) => setConfirm(s => ({...s, open: o}))}>
+                <Dialog open={confirm.open} onOpenChange={(o) => !reporting && setConfirm(s => ({...s, open: o}))}>
                     <DialogContent>
                         <DialogHeader>
                             <DialogTitle>
@@ -282,22 +288,19 @@ export function MatchCard({
                             </DialogTitle>
                         </DialogHeader>
                         <div className="flex justify-end gap-2">
-                            <Button variant="outline" onClick={() => {
-                                if (confirm.winner === 'A') setScoreA(v => Math.max(0, v - 1))
-                                if (confirm.winner === 'B') setScoreB(v => Math.max(0, v - 1))
-                                setConfirm({open: false, winner: null})
-                            }}>Nie</Button>
-                            <Button onClick={() => {
+                            <Button variant="outline" disabled={reporting} onClick={undoRaise}>Nie</Button>
+                            <Button loading={reporting} onClick={() => {
                                 if (!confirm.winner) return
+                                setReporting(true)
                                 onReportAction(confirm.winner, scoreA, scoreB)
-                                toast.success('Zapisano wynik', {
-                                    action: {
-                                        label: 'Cofnij',
-                                        onClick: () => resetMut.mutate()
-                                    }
-                                })
-                                setConfirm({open: false, winner: null})
-                            }}>Tak</Button>
+                                    .then(() => {
+                                        toast.success('Zapisano wynik', {
+                                            action: {label: 'Cofnij', onClick: () => resetMut.mutate()}
+                                        })
+                                        setConfirm({open: false, winner: null})
+                                    }, undoRaise)
+                                    .finally(() => setReporting(false))
+                            }}>{reporting ? 'Zapisywanie…' : 'Tak'}</Button>
                         </div>
                     </DialogContent>
                 </Dialog>

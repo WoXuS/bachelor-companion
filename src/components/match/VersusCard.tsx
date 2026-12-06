@@ -45,8 +45,10 @@ type Props = {
     scoreB?: number | null
 
     onChangeBestOfAction: (bo: BestOf) => Promise<void> | void
-    onReportAction: (winner: 'A' | 'B', scoreA?: number, scoreB?: number) => Promise<DuelDto> | void
+    onReportAction: (winner: 'A' | 'B', scoreA?: number, scoreB?: number) => Promise<unknown>
     onResetAction: () => Promise<DuelDto> | void
+    bestOfPending?: boolean
+    resetting?: boolean
 
     furthestActiveMatchIdByParticipant?: Record<string, string>
 }
@@ -58,6 +60,7 @@ export function VersusCard(props: Props) {
         bestOf = 1, isBye = false, prize, isTeam = false,
         scoreA: sA = 0, scoreB: sB = 0,
         onChangeBestOfAction, onReportAction, onResetAction,
+        bestOfPending = false, resetting = false,
         sideAMembers = [],
         sideBMembers = [],
         winnerDoubledCount = 0,
@@ -75,6 +78,12 @@ export function VersusCard(props: Props) {
     const [confirm, setConfirm] = React.useState<{ open: boolean; winner: 'A' | 'B' | null }>({
         open: false, winner: null,
     })
+    const [reporting, setReporting] = React.useState(false)
+    const undoRaise = () => {
+        if (confirm.winner === 'A') setScoreA(v => Math.max(0, v - 1))
+        if (confirm.winner === 'B') setScoreB(v => Math.max(0, v - 1))
+        setConfirm({open: false, winner: null})
+    }
 
     const tryConfirmAutoWin = (side: 'A' | 'B', nextA: number, nextB: number) => {
         if (decided) return
@@ -95,7 +104,7 @@ export function VersusCard(props: Props) {
         if (inc) tryConfirmAutoWin('B', scoreA, v)
     }
 
-    const disableBestOf = decided || !canEdit || !onChangeBestOfAction
+    const disableBestOf = decided || !canEdit || !onChangeBestOfAction || bestOfPending
 
     function shouldShowFutureDP(memberId?: string, dpRemaining?: number) {
         if (!memberId || !dpRemaining || dpRemaining <= 0) return false
@@ -190,7 +199,7 @@ export function VersusCard(props: Props) {
 
                             {winnerSide === 'A' && !isBye && onResetAction && canEdit && (
                                 <Button className="admin-outline-sm ml-auto rounded p-0.5" size="icon" variant="admin-danger"
-                                        onClick={() => onResetAction()}>
+                                        onClick={() => onResetAction()} loading={resetting}>
                                     <RefreshCw size="16"/>
                                 </Button>
                             )}
@@ -235,7 +244,7 @@ export function VersusCard(props: Props) {
 
                                 {winnerSide === 'B' && onResetAction && canEdit && (
                                     <Button className="admin-outline-sm ml-auto rounded p-0.5" size="icon" variant="admin-danger"
-                                            onClick={() => onResetAction()}>
+                                            onClick={() => onResetAction()} loading={resetting}>
                                         <RefreshCw size="16"/>
                                     </Button>
                                 )}
@@ -247,7 +256,7 @@ export function VersusCard(props: Props) {
                 </div>
             </div>
 
-            <Dialog open={confirm.open} onOpenChange={(o) => setConfirm(s => ({...s, open: o}))}>
+            <Dialog open={confirm.open} onOpenChange={(o) => !reporting && setConfirm(s => ({...s, open: o}))}>
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle>
@@ -255,19 +264,19 @@ export function VersusCard(props: Props) {
                         </DialogTitle>
                     </DialogHeader>
                     <div className="flex justify-end gap-2">
-                        <Button variant="outline" onClick={() => {
-                            if (confirm.winner === 'A') setScoreA(v => Math.max(0, v - 1))
-                            if (confirm.winner === 'B') setScoreB(v => Math.max(0, v - 1))
-                            setConfirm({open: false, winner: null})
-                        }}>Nie</Button>
-                        <Button onClick={() => {
+                        <Button variant="outline" disabled={reporting} onClick={undoRaise}>Nie</Button>
+                        <Button loading={reporting} onClick={() => {
                             if (!confirm.winner) return
-                            Promise.resolve(onReportAction(confirm.winner, scoreA, scoreB))
-                                .then(() => toast.success('Zapisano wynik', onResetAction ? {
-                                    action: {label: 'Cofnij', onClick: () => onResetAction()}
-                                } : undefined))
-                            setConfirm({open: false, winner: null})
-                        }}>Tak</Button>
+                            setReporting(true)
+                            onReportAction(confirm.winner, scoreA, scoreB)
+                                .then(() => {
+                                    toast.success('Zapisano wynik', onResetAction ? {
+                                        action: {label: 'Cofnij', onClick: () => onResetAction()}
+                                    } : undefined)
+                                    setConfirm({open: false, winner: null})
+                                }, undoRaise)
+                                .finally(() => setReporting(false))
+                        }}>{reporting ? 'Zapisywanie…' : 'Tak'}</Button>
                     </div>
                 </DialogContent>
             </Dialog>

@@ -75,7 +75,6 @@ export default function TournamentDetailPage() {
         mutationFn: (payload: { matchId: string; winner: 'A' | 'B'; scoreA?: number; scoreB?: number }) =>
             reportMatchAPI(id, payload),
         onSuccess: () => {
-            toast.success('Zapisano wynik meczu')
             qc.invalidateQueries({queryKey: ['tournament', id]})
             qc.invalidateQueries({queryKey: ['ranking']})
             qc.invalidateQueries({queryKey: ['participants']})
@@ -182,7 +181,7 @@ export default function TournamentDetailPage() {
                                             roundNumber={column[0]?.round}
                                             hasWinnersPlayInRound0={hasR0}
                                             onReportAction={(winner, scoreA, scoreB) =>
-                                                reportMut.mutate({matchId: match.id, winner, scoreA, scoreB})
+                                                reportMut.mutateAsync({matchId: match.id, winner, scoreA, scoreB})
                                             }
                                             dpRemainingByParticipant={tournament._dpRemainingByParticipant}
                                             payoutDoubledByMatchId={tournament._payoutDoubledByMatchId}
@@ -196,7 +195,7 @@ export default function TournamentDetailPage() {
                                             canEdit={isAdmin}
                                             hasWinnersR0={hasR0}
                                             onReport={(winner, scoreA, scoreB) =>
-                                                reportMut.mutate({matchId: match.id, winner, scoreA, scoreB})
+                                                reportMut.mutateAsync({matchId: match.id, winner, scoreA, scoreB})
                                             }
                                             furthestActiveMatchIdByParticipant={furthestActiveByParticipant}
                                         />

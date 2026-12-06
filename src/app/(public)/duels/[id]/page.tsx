@@ -30,7 +30,6 @@ export default function DuelDetailPage() {
     const reportMut = useMutation({
         mutationFn: (payload: { winner: 'A' | 'B'; scoreA?: number; scoreB?: number }) => reportDuel(id, payload),
         onSuccess: () => {
-            toast.success('Zapisano wynik')
             qc.invalidateQueries({queryKey: ['duel', id]})
             qc.invalidateQueries({queryKey: ['participants']})
             qc.invalidateQueries({queryKey: ['transactions']})
@@ -92,8 +91,10 @@ export default function DuelDetailPage() {
                     scoreA={duel.scoreA ?? 0}
                     scoreB={duel.scoreB ?? 0}
                     matchId={duel.id}
-                    onReportAction={(w, a, b) => reportMut.mutate({winner: w, scoreA: a, scoreB: b})}
+                    onReportAction={(w, a, b) => reportMut.mutateAsync({winner: w, scoreA: a, scoreB: b})}
                     onResetAction={() => resetMut.mutate()}
+                    resetting={resetMut.isPending}
+                    bestOfPending={updateBoMut.isPending}
                     onChangeBestOfAction={async (bo) => {updateBoMut.mutate(bo)}}
                 />
             </div>
