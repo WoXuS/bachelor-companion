@@ -32,6 +32,8 @@ export default function RankingPage() {
         onSuccess: () => {
             toast.success('Pomyślnie edytowane punkty.')
             queryClient.invalidateQueries({queryKey: ['ranking']})
+            queryClient.invalidateQueries({queryKey: ['participants']})
+            queryClient.invalidateQueries({queryKey: ['transactions']})
         },
         onError: (e) => {
             toast.error(e.message)
