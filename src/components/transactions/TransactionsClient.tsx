@@ -1,6 +1,6 @@
 'use client'
 
-import {useQuery, useMutation, useQueryClient} from '@tanstack/react-query'
+import {useQuery, useMutation, useMutationState, useQueryClient} from '@tanstack/react-query'
 import {redirect, useRouter} from 'next/navigation'
 import {useEffect, useState} from 'react'
 import {Button} from '@/components/ui/button'
@@ -61,6 +61,7 @@ export default function TransactionsClient({
     })
 
     const revertMut = useMutation({
+        mutationKey: ['transactions', 'revert'],
         mutationFn: revertTransaction,
         onSuccess: () => {
             toast.success('Transakcja cofnięta')
@@ -72,6 +73,7 @@ export default function TransactionsClient({
     })
 
     const deleteMut = useMutation({
+        mutationKey: ['transactions', 'delete'],
         mutationFn: deleteTransaction,
         onSuccess: () => {
             toast.success('Usunięto transakcję.')
@@ -81,6 +83,12 @@ export default function TransactionsClient({
         },
         onError: (e) => toast.error(errMsg(e)),
     })
+    const pendingIds = (action: 'revert' | 'delete') => ({
+        filters: {mutationKey: ['transactions', action], status: 'pending' as const},
+        select: (m: {state: {variables: unknown}}) => m.state.variables as string,
+    })
+    const reverting = useMutationState(pendingIds('revert'))
+    const deleting = useMutationState(pendingIds('delete'))
     useEffect(() => {
         setSelected(participantId ?? '')
     }, [participantId])
@@ -194,8 +202,8 @@ export default function TransactionsClient({
                                                 : revertMut.mutate(t.id)
                                         }
                                         title={wouldBeNegative ? 'Cofnięcie obniżyłoby saldo poniżej zera' : 'Cofnij transakcję'}
-                                        loading={revertMut.isPending && revertMut.variables === t.id}
-                                        disabled={deleteMut.isPending && deleteMut.variables === t.id}
+                                        loading={reverting.includes(t.id)}
+                                        disabled={deleting.includes(t.id)}
                                     >
                                         <RefreshCw/>
                                     </Button>)}
@@ -209,8 +217,8 @@ export default function TransactionsClient({
                                                 : deleteMut.mutate(t.id)
                                         }
                                         title={wouldBeNegative ? 'Usunięcie obniżyłoby saldo poniżej zera' : 'Usuń transakcję'}
-                                        loading={deleteMut.isPending && deleteMut.variables === t.id}
-                                        disabled={revertMut.isPending && revertMut.variables === t.id}
+                                        loading={deleting.includes(t.id)}
+                                        disabled={reverting.includes(t.id)}
                                     >
                                         <Trash2/>
                                     </Button>
