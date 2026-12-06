@@ -6,6 +6,7 @@ export const prisma =
     globalForPrisma.prisma ??
     new PrismaClient({
         log: process.env.NODE_ENV === 'production' ? ['error'] : ['error', 'warn'],
+        transactionOptions: {maxWait: 10_000},
     })
 
 if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma

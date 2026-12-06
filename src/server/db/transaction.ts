@@ -6,7 +6,7 @@ export type Tx = Prisma.TransactionClient
 export function withTx<T>(
     fn: (tx: Tx) => Promise<T>,
     tx?: Tx,
-    options?: {timeout?: number},
+    options?: {timeout?: number; maxWait?: number},
 ): Promise<T> {
     return tx ? fn(tx) : prisma.$transaction(fn, options)
 }

@@ -128,10 +128,13 @@ Services take an optional Prisma transaction client, so a caller that already op
 can pass it down instead of nesting a second one:
 
 ```ts
-export function withTx<T>(fn: (tx: Tx) => Promise<T>, tx?: Tx, options?: {timeout?: number}) {
+export function withTx<T>(fn: (tx: Tx) => Promise<T>, tx?: Tx, options?: {timeout?: number; maxWait?: number}) {
     return tx ? fn(tx) : prisma.$transaction(fn, options)
 }
 ```
+
+The Prisma client sets a 10 second maxWait for every transaction, so the first request after the
+serverless database wakes up does not fail while it connects.
 
 ## Authentication
 
