@@ -175,9 +175,15 @@ stopped for two hours, so it never promises a reset that is not coming. When the
 newer reset it refetches everything on the page.
 
 The endpoint is protected by `CRON_SECRET` as a bearer token and refuses to run without one. A
-GitHub Actions workflow (`.github/workflows/demo-reset.yml`) calls it hourly; set the repository
-secrets `CRON_SECRET` and `DEMO_RESET_URL`. On Vercel you can use a `vercel.json` cron entry
-instead, though the Hobby plan limits cron to once a day.
+Cloudflare Worker (`ops/demo-reset/`) calls it at every full hour, UTC. Deploy it with
+`npx wrangler deploy` from that folder and give it the secret once with
+`npx wrangler secret put CRON_SECRET`.
+
+The GitHub Actions workflow (`.github/workflows/demo-reset.yml`) makes the same call by hand,
+from the Actions tab, with the repository secrets `CRON_SECRET` and `DEMO_RESET_URL`. It no
+longer runs on a schedule: GitHub's scheduled runs came every 4 to 8 hours rather than hourly,
+and GitHub switches a schedule off after 60 days without a commit. Vercel cron is no substitute
+on the Hobby plan, which limits it to once a day.
 
 ```bash
 curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://your-demo-host/api/demo/reset
