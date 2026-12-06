@@ -112,9 +112,8 @@ export default function AudienceQuizPage() {
         if (!q || !selected) return
         const awarded = await awardMut.mutateAsync({id: q.id, pid: selected}).then(() => true, () => false)
         if (!awarded) return
-        const next = await fetchNext()
-        qc.setQueryData(['quiz-next-aud'], next)
-        if (!next.question && !finalizeMut.isPending) {
+        const next = qc.getQueryData<NextQ>(['quiz-next-aud'])
+        if (next && !next.question && !finalizeMut.isPending) {
             finalizeMut.mutate()
         }
     }
@@ -155,24 +154,23 @@ export default function AudienceQuizPage() {
                                                     : place === 3 ? 'bg-orange-500/10 text-orange-200 border-orange-500/30'
                                                         : 'text-slate-200'
                                         return (
-                                            <li key={row.id} className="flex items-center justify-between p-3">
-                                                <div className="flex items-center gap-3">
+                                            <li key={row.id} className="flex items-center justify-between gap-2 p-3">
+                                                <div className="flex min-w-0 flex-1 items-center gap-3">
                         <span
-                            className={`inline-flex h-6 w-6 items-center justify-center rounded-md border text-xs ${tone}`}>
+                            className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border text-xs ${tone}`}>
                           {place}
                         </span>
-                                                    <span className="font-medium">{row.name}</span>
+                                                    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                                                        <span className="min-w-0 font-medium break-words">{row.name}</span>
+                                                        {isWinner && standingsQ.data.bonusGranted && (
+                                                            <span
+                                                                className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 text-[9px] font-semibold text-emerald-300">
+                                                                bonus +50
+                                                            </span>
+                                                        )}
+                                                    </div>
                                                 </div>
-                                                <div className="flex items-center gap-2">
-                                                    {isWinner && standingsQ.data.bonusGranted && (
-                                                        <span
-                                                            className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 text-[9px] font-semibold text-emerald-300">
-                            bonus +50
-                          </span>
-                                                    )}
-                                                    <span className="text-xs flex gap-1"><CheckCheck size={16}/> <b>{row.correct}</b></span>
-
-                                                </div>
+                                                <span className="flex shrink-0 gap-1 text-xs"><CheckCheck size={16}/> <b>{row.correct}</b></span>
                                             </li>
                                         )
                                     })}
