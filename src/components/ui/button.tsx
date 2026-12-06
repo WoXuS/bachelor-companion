@@ -1,6 +1,7 @@
 import * as React from "react"
 import { Slot } from "@radix-ui/react-slot"
 import { cva, type VariantProps } from "class-variance-authority"
+import { Loader2 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
@@ -39,24 +40,40 @@ const buttonVariants = cva(
   }
 )
 
+function hasText(children: React.ReactNode) {
+  return React.Children.toArray(children).some((c) => typeof c === "string" || typeof c === "number")
+}
+
 function Button({
   className,
   variant,
   size,
   asChild = false,
+  loading = false,
+  disabled,
+  children,
   ...props
 }: React.ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean
+    loading?: boolean
   }) {
   const Comp = asChild ? Slot : "button"
+  const busy = loading && !asChild
+  const only = React.Children.toArray(children)
+  const iconSize = only.length === 1 && React.isValidElement<{ size?: number | string }>(only[0]) ? only[0].props.size : undefined
+  const spinner = <Loader2 className="animate-spin" size={iconSize} aria-hidden />
 
   return (
     <Comp
       data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }))}
+      aria-busy={busy || undefined}
+      disabled={disabled || busy}
+      className={cn(buttonVariants({ variant, size, className }), busy && "disabled:opacity-100")}
       {...props}
-    />
+    >
+      {busy ? (hasText(children) ? <>{spinner}{children}</> : spinner) : children}
+    </Comp>
   )
 }
 
