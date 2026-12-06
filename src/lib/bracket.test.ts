@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest'
-import {bestOfForRound, bracketOrder, buildSingleElim, nextPowerOfTwo, shuffle} from './bracket'
+import {bestOfForRound, bracketOrder, firstRoundPairs, nextPowerOfTwo, shuffle} from './bracket'
 
 describe('nextPowerOfTwo', () => {
     it('keeps exact powers of two', () => {
@@ -47,31 +47,28 @@ describe('bracketOrder', () => {
     })
 })
 
-describe('buildSingleElim', () => {
-    it('creates one pair per two participants in round one', () => {
-        const rounds = buildSingleElim(['a', 'b', 'c', 'd'])
-        expect(rounds[0]).toEqual([
-            {A: 'a', B: 'b'},
-            {A: 'c', B: 'd'},
+describe('firstRoundPairs', () => {
+    const seeds = (n: number) => Array.from({length: n}, (_, i) => `s${i + 1}`)
+
+    it('pairs a full field in bracket order', () => {
+        expect(firstRoundPairs(seeds(4))).toEqual([
+            {A: 's1', B: 's4'},
+            {A: 's2', B: 's3'},
         ])
     })
 
-    it('pads an odd field with byes', () => {
-        const rounds = buildSingleElim(['a', 'b', 'c'])
-        expect(rounds[0]).toEqual([
-            {A: 'a', B: 'b'},
-            {A: 'c', B: null},
-        ])
+    it('gives every bye to a player and never puts two byes together', () => {
+        for (let n = 2; n <= 16; n++) {
+            const pairs = firstRoundPairs(seeds(n))
+            expect(pairs).toHaveLength(nextPowerOfTwo(n) / 2)
+            expect(pairs.every((p) => p.A !== null || p.B !== null)).toBe(true)
+            expect(pairs.flatMap((p) => [p.A, p.B]).filter(Boolean).sort()).toEqual(seeds(n).sort())
+        }
     })
 
-    it('halves the match count every round down to a single final', () => {
-        const rounds = buildSingleElim(Array.from({length: 8}, (_, i) => `p${i}`))
-        expect(rounds.map((r) => r.length)).toEqual([4, 2, 1])
-    })
-
-    it('leaves later rounds empty', () => {
-        const rounds = buildSingleElim(['a', 'b', 'c', 'd'])
-        expect(rounds[1]).toEqual([{A: null, B: null}])
+    it('gives the byes to the top seeds', () => {
+        const byes = firstRoundPairs(seeds(12)).filter((p) => p.A === null || p.B === null)
+        expect(byes.map((p) => p.A ?? p.B).sort()).toEqual(['s1', 's2', 's3', 's4'])
     })
 })
 

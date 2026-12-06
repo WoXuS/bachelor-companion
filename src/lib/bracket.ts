@@ -11,22 +11,10 @@ export function bracketOrder(size: number): number[] {
     return half.flatMap((seed, i) => [seed, mirrored[i]])
 }
 
-export function buildSingleElim(participantIds: string[]): SeedPair[][] {
-    const size = nextPowerOfTwo(participantIds.length)
-    const slots: (string | null)[] = [
-        ...participantIds,
-        ...Array<null>(size - participantIds.length).fill(null),
-    ]
-
-    const firstRound: SeedPair[] = []
-    for (let i = 0; i < size; i += 2) firstRound.push({A: slots[i], B: slots[i + 1]})
-
-    const rounds = [firstRound]
-    for (let count = firstRound.length; count > 1; ) {
-        count = Math.floor(count / 2)
-        rounds.push(Array.from({length: count}, () => ({A: null, B: null})))
-    }
-    return rounds
+export function firstRoundPairs(rankedIds: string[]): SeedPair[] {
+    const size = nextPowerOfTwo(rankedIds.length)
+    const slots = bracketOrder(size).map((seed) => rankedIds[seed - 1] ?? null)
+    return Array.from({length: size / 2}, (_, i) => ({A: slots[2 * i], B: slots[2 * i + 1]}))
 }
 
 export function shuffle<T>(items: T[], random: () => number = Math.random): T[] {

@@ -34,8 +34,13 @@ function DraggableInPortal({provided, snapshot, children}: {
 }
 
 export default function EditSeedingDialog({
-                                              tournament, onSaved, onReseed,
-                                          }: { tournament: TTournament; onSaved: () => void; onReseed: () => void }) {
+                                              tournament, onSaved, onReseed, reseeding,
+                                          }: {
+    tournament: TTournament
+    onSaved: () => void
+    onReseed: () => Promise<unknown>
+    reseeding: boolean
+}) {
     const [open, setOpen] = React.useState(false)
 
     const r0 = React.useMemo(
@@ -165,17 +170,18 @@ export default function EditSeedingDialog({
             <DialogContent className="sm:max-w-lg max-h-[80vh] overflow-y-auto [transform:none]">
                 <DialogHeader>
                     <DialogTitle>
-                        {r0Locked ? 'Runda 0 już rozpoczęta - edycja zablokowana' : 'Edycja rozstawienia (Round 0)'}
+                        {r0Locked ? 'Runda 0 już rozpoczęta - edycja zablokowana' : 'Edycja rozstawienia (Runda 0)'}
                     </DialogTitle>
                 </DialogHeader>
 
                 <div className="flex flex-col gap-4">
                     <div className="flex items-center gap-2">
-                        <Button variant="outline" onClick={onReseed} disabled={r0Locked}>Reseed</Button>
+                        <Button variant="outline" onClick={() => onReseed().then(() => setOpen(false), () => undefined)}
+                                disabled={r0Locked} loading={reseeding}>Losuj od nowa</Button>
                         <div className="text-sm text-gray-400">
                             {r0Locked
                                 ? 'Nie można zmieniać po rozpoczęciu R0.'
-                                : 'Przeciągnij uczestników między slotami. Pusty slot = bye.'}
+                                : 'Przeciągnij uczestników między slotami. Pusty slot = wolny los.'}
                         </div>
                     </div>
 
@@ -267,7 +273,7 @@ function R0Slot({droppableId, participant, locked}: {
                             )}
                         </Draggable>
                     ) : (
-                        <div className="text-sm text-gray-500">- bye -</div>
+                        <div className="text-sm text-gray-500">- wolny los -</div>
                     )}
                     {provided.placeholder}
                 </div>

@@ -4,7 +4,7 @@ import {badRequest, notFound} from '@/lib/errors'
 import {Tx, withTx} from '../transaction'
 import {addTransaction} from './economy.service'
 import {TMatch} from '@/types/tournament'
-import {bestOfForRound, bracketOrder, buildSingleElim, nextPowerOfTwo, shuffle} from '@/lib/bracket'
+import {bestOfForRound, firstRoundPairs, shuffle} from '@/lib/bracket'
 
 type MatchForLogic = Pick<
     Match,
@@ -303,7 +303,7 @@ async function autoAdvanceByes(tx: Tx, tournamentId: string) {
         if (!winnerPid) continue
         await tx.match.update({
             where: {id: m.id},
-            data: {winnerParticipantId: winnerPid, scoreA: 1, scoreB: 0},
+            data: {winnerParticipantId: winnerPid, scoreA: m.participantAId ? 1 : 0, scoreB: m.participantAId ? 0 : 1},
         })
         if (m.nextMatchId && m.nextMatchSlot) {
             await tx.match.update({
@@ -345,11 +345,6 @@ export async function createSoloTournament(params: {
             data: ids.map((pid) => ({tournamentId: t.id, participantId: pid})),
         })
 
-        const n = ids.length
-        const pow2Up = nextPowerOfTwo(n)
-        const pairsCountR0 = pow2Up / 2
-        const order = bracketOrder(pow2Up)
-
         const ranked = await tx.participant.findMany({
             where: {id: {in: ids}, active: true},
             select: {id: true, balance: true},
@@ -360,22 +355,13 @@ export async function createSoloTournament(params: {
             ...ids.filter(id => !ranked.some(r => r.id === id)),
         ]
 
-        const seedToPid: (string | null)[] = Array(pow2Up).fill(null)
-        for (let s = 1; s <= n; s++) {
-            seedToPid[s - 1] = rankedIds[s - 1]
-        }
-
-        const slotsR0: (string | null)[] = order.map(seedNo => seedToPid[seedNo - 1] ?? null)
-
         const roundIds: string[][] = []
         let round = 1
 
         const r0Ids: string[] = []
         const entrantsAfterR0: Entrant[] = []
 
-        for (let i = 0; i < pairsCountR0; i++) {
-            const pidA = slotsR0[2 * i]
-            const pidB = slotsR0[2 * i + 1]
+        for (const [i, {A: pidA, B: pidB}] of firstRoundPairs(rankedIds).entries()) {
 
             const match = await tx.match.create({
                 data: {
@@ -636,45 +622,65 @@ export async function createConsolationBracket(
 }
 
 
-export async function reseedRound1(tournamentId: string) {
+const hasResult = (m: {winnerParticipantId: string | null; scoreA: number | null; scoreB: number | null}) =>
+    !!m.winnerParticipantId || m.scoreA != null || m.scoreB != null
+
+export async function reseedRound1(tournamentId: string, outerTx?: Tx) {
     return withTx(async (tx) => {
         const t = await tx.tournament.findUnique({where: {id: tournamentId}})
         if (!t) throw notFound('Turniej nie znaleziony')
-        if (t.type !== 'SOLO') throw badRequest('Reseed tylko dla turniejów SOLO')
-        const round = 1
-        const editable = await tx.match.findMany({
-            where: {tournamentId, round, bracket: 'WINNERS', isBye: false},
-            select: {id: true, winnerParticipantId: true, scoreA: true, scoreB: true}
-        })
+        if (t.type !== 'SOLO') throw badRequest('Losowanie tylko dla turniejów SOLO')
 
-        const started = editable.some(m => m.winnerParticipantId || m.scoreA != null || m.scoreB != null)
-        if (started) throw badRequest('Runda 0 rozpoczęta, edycja zablokowana')
+        const round1 = await tx.match.findMany({
+            where: {tournamentId, round: 1, bracket: 'WINNERS'},
+            orderBy: {indexInRound: 'asc'},
+            select: {
+                id: true, isBye: true, winnerParticipantId: true, scoreA: true, scoreB: true,
+                nextMatchId: true, nextMatchSlot: true,
+            },
+        })
+        if (round1.some((m) => !m.isBye && hasResult(m))) throw badRequest('Runda 0 rozpoczęta, edycja zablokowana')
+
+        const fedIds = [...new Set(round1.flatMap((m) => (m.nextMatchId ? [m.nextMatchId] : [])))]
+        const fed = await tx.match.findMany({
+            where: {id: {in: fedIds}},
+            select: {winnerParticipantId: true, scoreA: true, scoreB: true},
+        })
+        if (fed.some(hasResult)) throw badRequest('Runda 1 rozpoczęta, edycja zablokowana')
 
         const picks = await tx.tournamentParticipant.findMany({
             where: {tournamentId},
             select: {participantId: true},
         })
-        const shuffledIds = shuffle(picks.map(x => x.participantId))
-        const grid = buildSingleElim(shuffledIds)
+        const pairs = firstRoundPairs(shuffle(picks.map((x) => x.participantId)))
+        if (pairs.length !== round1.length) throw badRequest('Liczba uczestników nie pasuje do drabinki')
 
-        for (let i = 0; i < editable.length; i++) {
-            const A = grid[0][i]?.A ?? null
-            const B = grid[0][i]?.B ?? null
+        for (const m of round1) {
+            if (!m.nextMatchId || !m.nextMatchSlot) continue
             await tx.match.update({
-                where: {id: editable[i].id},
+                where: {id: m.nextMatchId},
+                data: m.nextMatchSlot === 'A' ? {participantAId: null} : {participantBId: null},
+            })
+        }
+
+        for (const [i, m] of round1.entries()) {
+            const {A, B} = pairs[i]
+            await tx.match.update({
+                where: {id: m.id},
                 data: {
                     participantAId: A,
                     participantBId: B,
-                    isBye: A === null || B === null,
+                    isBye: !A || !B,
+                    winnerParticipantId: null,
                     scoreA: null,
-                    scoreB: null
+                    scoreB: null,
                 },
             })
         }
 
         await autoAdvanceByes(tx, tournamentId)
         return true
-    })
+    }, outerTx)
 }
 
 

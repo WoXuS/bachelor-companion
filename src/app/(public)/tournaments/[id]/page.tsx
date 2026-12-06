@@ -16,7 +16,6 @@ import {
     hasWinnersPlayIn,
 } from './utils/bracketMeta'
 import {TMatch, TTournament, TournamentType} from '@/types/tournament'
-import {reseedRound1} from '@/server/db/services/tournaments.service'
 import {getAdmin} from '@/hooks/useAdmin'
 import {CustomLoader} from '@/components/ui/CustomLoader'
 import TeamVersusCardRow from "@/app/(public)/tournaments/[id]/components/TeamVersusCardRow";
@@ -83,6 +82,15 @@ export default function TournamentDetailPage() {
         onError: (e) => toast.error(errMsg(e)),
     })
 
+    const reseedMut = useMutation({
+        mutationFn: () => apiPost(`/api/tournaments/${id}/reseed`),
+        onSuccess: () => {
+            toast.success('Przetasowano rozstawienie (R0)')
+            qc.invalidateQueries({queryKey: ['tournament', id]})
+        },
+        onError: (e) => toast.error(errMsg(e)),
+    })
+
     const [tab, setTab] = React.useState<'WINNERS' | 'LOSERS'>('WINNERS')
     const [creatingLosers, setCreatingLosers] = React.useState(false)
 
@@ -138,14 +146,8 @@ export default function TournamentDetailPage() {
                         <EditSeedingDialog
                             tournament={tournament}
                             onSaved={() => qc.invalidateQueries({queryKey: ['tournament', id]})}
-                            onReseed={() => {
-                                reseedRound1(id)
-                                    .then(() => {
-                                        toast.success('Przetasowano rozstawienie (R0)')
-                                        qc.invalidateQueries({queryKey: ['tournament', id]})
-                                    })
-                                    .catch((e) => toast.error(e.message))
-                            }}
+                            onReseed={() => reseedMut.mutateAsync()}
+                            reseeding={reseedMut.isPending}
                         />
                     )}
                 </div>
