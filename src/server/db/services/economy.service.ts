@@ -57,6 +57,7 @@ export async function applyLedgerEntry(tx: Tx, entry: LedgerEntry) {
 type RollbackTarget = {reason: string; revertsId: string | null; revertedBy: {id: string} | null}
 
 async function rollBack(tx: Tx, id: string, refuse: (original: RollbackTarget) => void) {
+    await tx.$queryRaw`SELECT id FROM "Transaction" WHERE id = ${id} FOR UPDATE`
     const original = await tx.transaction.findUnique({where: {id}, include: {revertedBy: {select: {id: true}}}})
     if (!original) throw notFound('Nie znaleziono transakcji')
     refuse(original)
@@ -114,10 +115,8 @@ export function addTransaction(entry: LedgerEntry, tx?: Tx) {
 
 export function reverseMatchTransactions(matchId: string, tx?: Tx) {
     return withTx(async (db) => {
-        const rows = await db.transaction.findMany({
-            where: {matchId},
-            select: {participantId: true, amount: true},
-        })
+        const rows = await db.$queryRaw<Array<{participantId: string; amount: number}>>`
+            SELECT "participantId", amount FROM "Transaction" WHERE "matchId" = ${matchId} FOR UPDATE`
         if (rows.length === 0) return
 
         const deltaByParticipant = new Map<string, number>()

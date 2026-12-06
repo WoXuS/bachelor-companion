@@ -10,6 +10,7 @@ function fakeTx(balances: Record<string, number>, rows: Row[]) {
     const deleted: string[] = []
 
     const tx = {
+        $queryRaw: vi.fn(async () => []),
         participant: {
             findUnique: vi.fn(async ({where}: {where: {id: string}}) =>
                 where.id in balances ? {balance: balances[where.id], name: 'Antoni'} : null,
@@ -67,6 +68,18 @@ describe('revertTransaction', () => {
         await revertTransaction('t4', tx)
 
         expect(created).toEqual([expect.objectContaining({amount: -40, matchId: 'm1', revertsId: 't4'})])
+    })
+
+    it('locks the transaction row before reading whether it was reverted', async () => {
+        const {tx} = fakeTx({p1: 60}, [purchase])
+
+        await revertTransaction('t1', tx)
+
+        const sql = (vi.mocked(tx.$queryRaw).mock.calls[0][0] as unknown as string[]).join('?')
+        expect(sql).toContain('FOR UPDATE')
+        expect(vi.mocked(tx.$queryRaw).mock.invocationCallOrder[0]).toBeLessThan(
+            vi.mocked(tx.transaction.findUnique).mock.invocationCallOrder[0],
+        )
     })
 
     it('refuses a second revert of the same transaction', async () => {

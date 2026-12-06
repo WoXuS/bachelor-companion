@@ -32,7 +32,6 @@ function fakeTx(balances: Record<string, number>, rows: LedgerRow[] = [], names:
             }),
         },
         transaction: {
-            findMany: vi.fn(async () => rows),
             create: vi.fn(async ({data}: {data: unknown}) => {
                 created.push(data)
                 return data
@@ -42,6 +41,7 @@ function fakeTx(balances: Record<string, number>, rows: LedgerRow[] = [], names:
                 return {count: rows.length}
             }),
         },
+        $queryRaw: vi.fn(async () => rows),
     }
 
     return {tx: tx as unknown as Tx, created, updates, deleted, balances}
@@ -189,6 +189,18 @@ describe('reverseMatchTransactions', () => {
         expect(updates).toEqual([])
         expect(deleted).toEqual([])
         expect(balances.p1).toBe(10)
+    })
+
+    it('locks the match rows before reading what to net, so a second revert finds nothing', async () => {
+        const {tx} = fakeTx({p1: 150}, [{participantId: 'p1', amount: 50}])
+
+        await reverseMatchTransactions('m1', tx)
+
+        const sql = (vi.mocked(tx.$queryRaw).mock.calls[0][0] as unknown as string[]).join('?')
+        expect(sql).toContain('FOR UPDATE')
+        expect(vi.mocked(tx.$queryRaw).mock.invocationCallOrder[0]).toBeLessThan(
+            vi.mocked(tx.participant.update).mock.invocationCallOrder[0],
+        )
     })
 
     it('names the participant, not their id, when it refuses', async () => {
