@@ -205,7 +205,7 @@ export function MatchCard({
                             {!decided ? (
                                 <Select onValueChange={(v) => updateBoMut.mutate(Number(v) as 1 | 3 | 5)}
                                         value={String(match.bestOf)} disabled={updateBoMut.isPending}>
-                                    <SelectTrigger className="admin-border h-[16px_!important] gap-1 p-1 py-0 text-xs"><SelectValue/></SelectTrigger>
+                                    <SelectTrigger className="admin-border -my-1 h-6! gap-1 px-1.5 py-0 text-xs" aria-label={`Format meczu: BO${match.bestOf}`}><SelectValue/></SelectTrigger>
                                     <SelectContent><SelectItem value='1'>1</SelectItem><SelectItem
                                         value='3'>3</SelectItem><SelectItem value='5'>5</SelectItem></SelectContent>
                                 </Select>
@@ -233,9 +233,9 @@ export function MatchCard({
                     className={`flex items-center gap-2 rounded-lg bg-white/10 pr-1 sm:pr-2 text-sm font-medium ${match.isBye ? 'ring-1 ring-blue-400' : winnerSide === 'A' ? (match.nextMatchId ? 'ring-1 ring-emerald-400' : isLosers ? 'ring-1 ring-blue-300' : 'ring-1 ring-amber-400') : ''}`}
                 >
                     {isSolo && !decided && canEdit && ((match.participantBId && match.participantAId) || (match.teamBId && match.teamAId)) ? (
-                        <Input type="number" min={0} value={scoreA} inputMode="numeric"
+                        <Input type="number" min={0} value={scoreA} inputMode="numeric" aria-label={`Wynik: ${nameA}`}
                                onChange={(e) => onChangeA(Number(e.target.value))}
-                               className="admin-border my-1 sm:ml-1 h-[20px] w-[20px] px-0 py-0 text-center text-xs [&::-webkit-inner-spin-button]:appearance-none"/>
+                               className="admin-border sm:ml-1 h-7 w-7.5 px-0 py-0 text-center text-xs [&::-webkit-inner-spin-button]:appearance-none"/>
                     ) : (<span className="flex w-[30px] justify-center rounded-s-lg bg-white/7 py-1">{scoreA}</span>)}
 
                     <span
@@ -259,9 +259,9 @@ export function MatchCard({
                     className={`flex items-center gap-2 rounded-lg bg-white/10 pr-1 sm:pr-2 text-sm font-medium ${winnerSide === 'B' ? (match.nextMatchId ? 'ring-1 ring-emerald-400' : isLosers ? 'ring-1 ring-blue-300' : 'ring-1 ring-amber-400') : ''}`}
                 >
                     {isSolo && !decided && canEdit && ((match.participantBId && match.participantAId) || (match.teamBId && match.teamAId)) ? (
-                        <Input type="number" min={0} value={scoreB}
+                        <Input type="number" min={0} value={scoreB} inputMode="numeric" aria-label={`Wynik: ${nameB}`}
                                onChange={(e) => onChangeB(Number(e.target.value))}
-                               className="admin-border my-1 sm:ml-1 h-[20px] w-[20px] px-0 py-0 text-center text-xs [&::-webkit-inner-spin-button]:appearance-none"/>
+                               className="admin-border sm:ml-1 h-7 w-7.5 px-0 py-0 text-center text-xs [&::-webkit-inner-spin-button]:appearance-none"/>
                     ) : (<span className="flex w-[30px] justify-center rounded-s-lg bg-white/7 py-1">{scoreB}</span>)}
 
                     <span className={`truncate ${dpB > 0 && isFurthestB && nameB.length > 8 ? 'text-xs' : ''}`}>{nameB}</span>
