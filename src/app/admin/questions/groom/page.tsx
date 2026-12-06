@@ -43,6 +43,9 @@ export default function GroomQuizPage() {
         onSuccess: (_data, vars) => {
             qc.invalidateQueries({queryKey: ['quiz-next-groom']})
             qc.invalidateQueries({queryKey: ['quiz-groom-stats']})
+            qc.invalidateQueries({queryKey: ['participants']})
+            qc.invalidateQueries({queryKey: ['ranking']})
+            qc.invalidateQueries({queryKey: ['transactions']})
             toast.success(vars.correct ? 'Dobrze! +20 żetonów' : 'Źle. Pij szota.')
         },
         onError: (e) => toast.error(errMsg(e)),
@@ -55,6 +58,7 @@ export default function GroomQuizPage() {
             qc.invalidateQueries({queryKey: ['quiz-next-groom']})
             qc.invalidateQueries({queryKey: ['quiz-groom-stats']})
             qc.invalidateQueries({queryKey: ['participants']})
+            qc.invalidateQueries({queryKey: ['ranking']})
             qc.invalidateQueries({queryKey: ['transactions']})
         },
         onError: (e) => toast.error(errMsg(e)),

@@ -40,7 +40,7 @@ const finalize = () =>
     )
 
 const undoAudience = () =>
-    apiPost<{ undoneQuestionNumber: number; participantId: string }>('/api/quiz/audience/undo')
+    apiPost<{ undoneBonus: true } | { undoneQuestionNumber: number; participantId: string }>('/api/quiz/audience/undo')
 
 const fetchStandings = () => apiGet<Standings>('/api/quiz/audience/standings')
 
@@ -63,6 +63,9 @@ export default function AudienceQuizPage() {
         mutationFn: ({id, pid}: { id: string; pid: string }) => award(id, pid),
         onSuccess: async () => {
             toast.success('Przyznano +40 żetonów')
+            qc.invalidateQueries({queryKey: ['participants']})
+            qc.invalidateQueries({queryKey: ['ranking']})
+            qc.invalidateQueries({queryKey: ['transactions']})
             await qc.invalidateQueries({queryKey: ['quiz-next-aud']})
             await qc.invalidateQueries({queryKey: ['aud-standings']})
             setSelected('')
@@ -80,6 +83,7 @@ export default function AudienceQuizPage() {
                 toast.success(`Bonus +50: ${names}`)
             }
             qc.invalidateQueries({queryKey: ['participants']})
+            qc.invalidateQueries({queryKey: ['ranking']})
             qc.invalidateQueries({queryKey: ['transactions']})
             qc.invalidateQueries({queryKey: ['aud-standings']})
         },
@@ -89,9 +93,10 @@ export default function AudienceQuizPage() {
     const undoMut = useMutation({
         mutationFn: undoAudience,
         onSuccess: (res) => {
-            toast.success(`Cofnięto pytanie #${res.undoneQuestionNumber}`)
+            toast.success('undoneBonus' in res ? 'Cofnięto bonus +50' : `Cofnięto pytanie #${res.undoneQuestionNumber}`)
             qc.invalidateQueries({queryKey: ['quiz-next-aud']})
             qc.invalidateQueries({queryKey: ['participants']})
+            qc.invalidateQueries({queryKey: ['ranking']})
             qc.invalidateQueries({queryKey: ['transactions']})
             qc.invalidateQueries({queryKey: ['aud-standings']})
         },
@@ -101,10 +106,12 @@ export default function AudienceQuizPage() {
     if (nextQ.isLoading || peopleQ.isLoading || cfgQ.isLoading) return <CustomLoader/>
     const q = nextQ.data?.question
     const pr = nextQ.data?.progress
+    const bonusGranted = !q && !!standingsQ.data?.bonusGranted
 
     const onAward = async () => {
         if (!q || !selected) return
-        await awardMut.mutateAsync({id: q.id, pid: selected})
+        const awarded = await awardMut.mutateAsync({id: q.id, pid: selected}).then(() => true, () => false)
+        if (!awarded) return
         const next = await fetchNext()
         qc.setQueryData(['quiz-next-aud'], next)
         if (!next.question && !finalizeMut.isPending) {
@@ -124,7 +131,7 @@ export default function AudienceQuizPage() {
                         {pr.nextIndex > 1 &&
                             <Button variant="secondary" size="sm" onClick={() => undoMut.mutate()}
                                     disabled={undoMut.isPending}>
-                                Cofnij odpowiedź
+                                {bonusGranted ? 'Cofnij bonus' : 'Cofnij odpowiedź'}
                             </Button>}
                     </div>
                 )}
@@ -175,9 +182,15 @@ export default function AudienceQuizPage() {
                                         Bonus +50 przyznany dla miejsca 1 (remisy: wszyscy na 1. miejscu).
                                     </p>
                                 ) : (
-                                    <p className="mt-2 text-xs text-muted-foreground">
-                                        Bonus jeszcze nie przyznany.
-                                    </p>
+                                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                                        <p className="text-xs text-muted-foreground">Bonus jeszcze nie przyznany.</p>
+                                        {pr?.done && (
+                                            <Button size="sm" onClick={() => finalizeMut.mutate()}
+                                                    loading={finalizeMut.isPending}>
+                                                Przyznaj bonus
+                                            </Button>
+                                        )}
+                                    </div>
                                 )}
                             </div>
                         ) : (
