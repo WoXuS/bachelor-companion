@@ -1,4 +1,5 @@
-import {badRequest, notFound} from '@/lib/errors'
+import {Prisma} from '@prisma/client'
+import {badRequest, conflict, notFound} from '@/lib/errors'
 import {Tx, withTx} from '../transaction'
 import {computeEffectivePrice, getShopConfig} from './pricing.service'
 import {prisma} from '../prisma'
@@ -15,15 +16,29 @@ export type LedgerEntry = {
     isDoubled?: boolean
 }
 
-export async function applyLedgerEntry(tx: Tx, entry: LedgerEntry) {
-    const participant = await tx.participant.findUnique({
-        where: {id: entry.participantId},
-        select: {balance: true},
-    })
-    if (!participant) throw notFound('Nie znaleziono uczestnika')
+export async function moveBalance(
+    tx: Tx,
+    participantId: string,
+    amount: number,
+    refusal: (name: string) => string,
+) {
+    try {
+        const {balance} = await tx.participant.update({
+            where: {id: participantId, balance: {gte: -amount}},
+            data: {balance: {increment: amount}},
+            select: {balance: true},
+        })
+        return balance
+    } catch (e) {
+        if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025')) throw e
+        const participant = await tx.participant.findUnique({where: {id: participantId}, select: {name: true}})
+        if (!participant) throw notFound('Nie znaleziono uczestnika')
+        throw badRequest(refusal(participant.name))
+    }
+}
 
-    const balanceAfter = participant.balance + entry.amount
-    if (balanceAfter < 0) throw badRequest('Niewystarczające środki')
+export async function applyLedgerEntry(tx: Tx, entry: LedgerEntry) {
+    const balanceAfter = await moveBalance(tx, entry.participantId, entry.amount, () => 'Niewystarczające środki')
 
     const created = await tx.transaction.create({
         data: {
@@ -36,11 +51,61 @@ export async function applyLedgerEntry(tx: Tx, entry: LedgerEntry) {
             isDoubled: entry.isDoubled ?? false,
         },
     })
-    await tx.participant.update({
-        where: {id: entry.participantId},
-        data: {balance: balanceAfter},
-    })
     return created
+}
+
+type RollbackTarget = {reason: string; revertsId: string | null; revertedBy: {id: string} | null}
+
+async function rollBack(tx: Tx, id: string, refuse: (original: RollbackTarget) => void) {
+    const original = await tx.transaction.findUnique({where: {id}, include: {revertedBy: {select: {id: true}}}})
+    if (!original) throw notFound('Nie znaleziono transakcji')
+    refuse(original)
+
+    const balanceAfter = await moveBalance(
+        tx,
+        original.participantId,
+        -original.amount,
+        (name) => `Operacja obniżyłaby saldo poniżej zera (${name}).`,
+    )
+    return {original, balanceAfter}
+}
+
+const alreadyReverted = () => conflict('Ta transakcja została już cofnięta')
+
+export async function revertTransaction(id: string, tx?: Tx) {
+    try {
+        return await withTx(async (tx) => {
+            const {original, balanceAfter} = await rollBack(tx, id, (o) => {
+                if (o.revertsId) throw badRequest('Nie można cofnąć cofnięcia')
+                if (o.revertedBy) throw alreadyReverted()
+            })
+
+            return tx.transaction.create({
+                data: {
+                    participantId: original.participantId,
+                    amount: -original.amount,
+                    reason: `REVERT: ${original.reason}`,
+                    balanceAfter,
+                    revertsId: original.id,
+                    matchId: original.matchId,
+                },
+            })
+        }, tx)
+    } catch (e) {
+        if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw alreadyReverted()
+        throw e
+    }
+}
+
+export function deleteTransaction(id: string, tx?: Tx) {
+    return withTx(async (tx) => {
+        const {original} = await rollBack(tx, id, (o) => {
+            if (o.revertedBy) throw conflict('Najpierw usuń cofnięcie tej transakcji')
+        })
+
+        await tx.transaction.delete({where: {id: original.id}})
+        return {ok: true}
+    }, tx)
 }
 
 export function addTransaction(entry: LedgerEntry, tx?: Tx) {
@@ -65,25 +130,16 @@ export function reverseMatchTransactions(matchId: string, tx?: Tx) {
 
         const participants = await db.participant.findMany({
             where: {id: {in: [...deltaByParticipant.keys()]}},
-            select: {id: true, balance: true},
+            select: {id: true, balance: true, name: true},
         })
-        const balanceById = new Map(participants.map((p) => [p.id, p.balance]))
+        const refusal = (name: string) => `Nie można cofnąć: saldo spadłoby poniżej zera (${name}).`
 
-        for (const [participantId, delta] of deltaByParticipant) {
-            if ((balanceById.get(participantId) ?? 0) + delta < 0) {
-                throw badRequest(
-                    `Nie można cofnąć – saldo uczestnika spadłoby poniżej zera (id=${participantId}).`,
-                )
-            }
+        for (const p of participants) {
+            if (p.balance + (deltaByParticipant.get(p.id) ?? 0) < 0) throw badRequest(refusal(p.name))
         }
 
         for (const [participantId, delta] of deltaByParticipant) {
-            if (delta !== 0) {
-                await db.participant.update({
-                    where: {id: participantId},
-                    data: {balance: {increment: delta}},
-                })
-            }
+            if (delta !== 0) await moveBalance(db, participantId, delta, refusal)
         }
 
         await db.transaction.deleteMany({where: {matchId}})

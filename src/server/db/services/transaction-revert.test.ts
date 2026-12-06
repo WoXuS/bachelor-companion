@@ -1,7 +1,7 @@
 import {describe, expect, it, vi} from 'vitest'
 import {Prisma} from '@prisma/client'
 import type {Tx} from '../transaction'
-import {deleteTransaction, revertTransaction} from './transaction.repo'
+import {deleteTransaction, revertTransaction} from './economy.service'
 
 type Row = {id: string; participantId: string; amount: number; reason: string; revertsId: string | null; matchId?: string | null}
 
@@ -12,10 +12,17 @@ function fakeTx(balances: Record<string, number>, rows: Row[]) {
     const tx = {
         participant: {
             findUnique: vi.fn(async ({where}: {where: {id: string}}) =>
-                where.id in balances ? {balance: balances[where.id]} : null,
+                where.id in balances ? {balance: balances[where.id], name: 'Antoni'} : null,
             ),
-            update: vi.fn(async ({where, data}: {where: {id: string}; data: {balance: number}}) => {
-                balances[where.id] = data.balance
+            update: vi.fn(async ({where, data}: {
+                where: {id: string; balance: {gte: number}}
+                data: {balance: {increment: number}}
+            }) => {
+                if (!(where.id in balances) || balances[where.id] < where.balance.gte) {
+                    throw new Prisma.PrismaClientKnownRequestError('Record to update not found', {code: 'P2025', clientVersion: 'test'})
+                }
+                balances[where.id] += data.balance.increment
+                return {balance: balances[where.id]}
             }),
         },
         transaction: {
@@ -93,12 +100,23 @@ describe('revertTransaction', () => {
         expect(created).toEqual([])
     })
 
-    it('still refuses a revert that would overdraw the balance', async () => {
+    it('still refuses a revert that would overdraw the balance, naming the participant', async () => {
         const win: Row = {id: 't3', participantId: 'p1', amount: 50, reason: 'Wygrana', revertsId: null}
-        const {tx, created} = fakeTx({p1: 20}, [win])
+        const {tx, created, balances} = fakeTx({p1: 20}, [win])
 
-        await expect(revertTransaction('t3', tx)).rejects.toThrow('poniżej zera')
+        await expect(revertTransaction('t3', tx)).rejects.toThrow('Operacja obniżyłaby saldo poniżej zera (Antoni).')
         expect(created).toEqual([])
+        expect(balances.p1).toBe(20)
+    })
+
+    it('keeps both of two interleaved reverts on one participant', async () => {
+        const a: Row = {id: 'a', participantId: 'p1', amount: -10, reason: 'A', revertsId: null}
+        const b: Row = {id: 'b', participantId: 'p1', amount: -20, reason: 'B', revertsId: null}
+        const {tx, balances} = fakeTx({p1: 100}, [a, b])
+
+        await Promise.all([revertTransaction('a', tx), revertTransaction('b', tx)])
+
+        expect(balances.p1).toBe(130)
     })
 })
 

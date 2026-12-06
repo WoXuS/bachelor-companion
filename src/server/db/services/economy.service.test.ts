@@ -1,10 +1,11 @@
 import {describe, expect, it, vi} from 'vitest'
+import {Prisma} from '@prisma/client'
 import type {Tx} from '../transaction'
 import {applyLedgerEntry, reverseMatchTransactions} from './economy.service'
 
 type LedgerRow = {participantId: string; amount: number}
 
-function fakeTx(balances: Record<string, number>, rows: LedgerRow[] = []) {
+function fakeTx(balances: Record<string, number>, rows: LedgerRow[] = [], names: Record<string, string> = {}) {
     const created: unknown[] = []
     const updates: Array<{id: string; balance?: number; increment?: number}> = []
     const deleted: string[] = []
@@ -12,28 +13,30 @@ function fakeTx(balances: Record<string, number>, rows: LedgerRow[] = []) {
     const tx = {
         participant: {
             findUnique: vi.fn(async ({where}: {where: {id: string}}) =>
-                where.id in balances ? {balance: balances[where.id]} : null,
+                where.id in balances ? {id: where.id, balance: balances[where.id], name: names[where.id] ?? where.id} : null,
             ),
             findMany: vi.fn(async ({where}: {where: {id: {in: string[]}}}) =>
-                where.id.in.map((id) => ({id, balance: balances[id] ?? 0})),
+                where.id.in.map((id) => ({id, balance: balances[id] ?? 0, name: names[id] ?? id})),
             ),
-            update: vi.fn(async ({where, data}: {where: {id: string}; data: Record<string, unknown>}) => {
-                if (typeof data.balance === 'number') {
-                    balances[where.id] = data.balance
-                    updates.push({id: where.id, balance: data.balance})
-                } else {
-                    const inc = (data.balance as {increment: number}).increment
-                    balances[where.id] += inc
-                    updates.push({id: where.id, increment: inc})
+            update: vi.fn(async ({where, data}: {
+                where: {id: string; balance?: {gte: number}}
+                data: {balance: {increment: number}}
+            }) => {
+                const missing = !(where.id in balances)
+                if (missing || (where.balance && balances[where.id] < where.balance.gte)) {
+                    throw new Prisma.PrismaClientKnownRequestError('Record to update not found', {code: 'P2025', clientVersion: 'test'})
                 }
+                balances[where.id] += data.balance.increment
+                updates.push({id: where.id, increment: data.balance.increment})
+                return {balance: balances[where.id]}
             }),
         },
         transaction: {
+            findMany: vi.fn(async () => rows),
             create: vi.fn(async ({data}: {data: unknown}) => {
                 created.push(data)
                 return data
             }),
-            findMany: vi.fn(async () => rows),
             deleteMany: vi.fn(async ({where}: {where: {matchId: string}}) => {
                 deleted.push(where.matchId)
                 return {count: rows.length}
@@ -60,6 +63,41 @@ describe('applyLedgerEntry', () => {
         const {tx, balances} = fakeTx({p1: 50})
         await applyLedgerEntry(tx, {participantId: 'p1', amount: -50, reason: 'Zakup'})
         expect(balances.p1).toBe(0)
+    })
+
+    it('keeps both of two interleaved debits instead of losing one', async () => {
+        const {tx, balances} = fakeTx({p1: 100})
+
+        await Promise.all([
+            applyLedgerEntry(tx, {participantId: 'p1', amount: -30, reason: 'Zakup A'}),
+            applyLedgerEntry(tx, {participantId: 'p1', amount: -30, reason: 'Zakup B'}),
+        ])
+
+        expect(balances.p1).toBe(40)
+    })
+
+    it('never writes a balance it read earlier', async () => {
+        const {tx} = fakeTx({p1: 100})
+
+        await applyLedgerEntry(tx, {participantId: 'p1', amount: -30, reason: 'Zakup'})
+
+        expect(tx.participant.update).toHaveBeenCalledWith({
+            where: {id: 'p1', balance: {gte: 30}},
+            data: {balance: {increment: -30}},
+            select: {balance: true},
+        })
+        expect(tx.participant.findUnique).not.toHaveBeenCalled()
+    })
+
+    it('records the balance after both of two interleaved entries', async () => {
+        const {tx, created} = fakeTx({p1: 100})
+
+        await Promise.all([
+            applyLedgerEntry(tx, {participantId: 'p1', amount: -30, reason: 'A'}),
+            applyLedgerEntry(tx, {participantId: 'p1', amount: 50, reason: 'B'}),
+        ])
+
+        expect(created.map((c) => (c as {balanceAfter: number}).balanceAfter).sort((a, b) => a - b)).toEqual([70, 120])
     })
 
     it('refuses a debit that would overdraw the balance', async () => {
@@ -151,6 +189,25 @@ describe('reverseMatchTransactions', () => {
         expect(updates).toEqual([])
         expect(deleted).toEqual([])
         expect(balances.p1).toBe(10)
+    })
+
+    it('names the participant, not their id, when it refuses', async () => {
+        const {tx} = fakeTx({p1: 10}, [{participantId: 'p1', amount: 50}], {p1: 'Antoni'})
+
+        await expect(reverseMatchTransactions('m1', tx)).rejects.toThrow(
+            'Nie można cofnąć: saldo spadłoby poniżej zera (Antoni).',
+        )
+    })
+
+    it('refuses when a balance dropped after the check, before the update', async () => {
+        const {tx, deleted} = fakeTx({p1: 60}, [{participantId: 'p1', amount: 50}], {p1: 'Antoni'})
+        vi.mocked(tx.participant.findMany).mockResolvedValueOnce([{id: 'p1', balance: 60, name: 'Antoni'}] as never)
+        vi.mocked(tx.participant.update).mockRejectedValueOnce(
+            new Prisma.PrismaClientKnownRequestError('Record to update not found', {code: 'P2025', clientVersion: 'test'}),
+        )
+
+        await expect(reverseMatchTransactions('m1', tx)).rejects.toThrow(/poniżej zera/)
+        expect(deleted).toEqual([])
     })
 
     it('does nothing when the match has no transactions', async () => {

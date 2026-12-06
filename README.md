@@ -39,9 +39,10 @@ early, 3 in the middle, 5 in the final.
 *Twelve players padded to sixteen slots: four auto-advanced byes in the qualifying round, per-match
 payouts, and best-of rising to 5 in the final.*
 
-**A ledger that always balances.** Every currency movement goes through a single `applyLedgerEntry`
-helper that reads the balance, refuses to overdraw, writes a `Transaction` row carrying
-`balanceAfter`, and updates the participant - all inside one database transaction. Because every
+**A ledger that always balances.** Every new currency movement goes through a single
+`applyLedgerEntry` helper that writes a `Transaction` row carrying `balanceAfter`. Every balance
+change, reverts included, is one conditional `UPDATE` that refuses to overdraw, inside one database
+transaction, so two entries at the same moment cannot overwrite each other. Because every
 payout is tagged with its `matchId`, reverting a match, a duel or a whole tournament is the same
 operation: net the entries per participant, verify nobody drops below zero, apply, delete.
 
